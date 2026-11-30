@@ -152,6 +152,34 @@
               </el-form-item>
             </el-tooltip>
             <el-tooltip
+              :content="$t('hysteria.config.nodeHost')"
+              placement="bottom"
+            >
+              <el-form-item label="nodeHost" prop="nodeHost">
+                <el-input v-model="configForm.nodeHost" clearable />
+              </el-form-item>
+            </el-tooltip>
+            <el-tooltip
+              :content="$t('hysteria.config.clientSni')"
+              placement="bottom"
+            >
+              <el-form-item label="clientSni" prop="clientSni">
+                <el-input v-model="configForm.clientSni" clearable />
+              </el-form-item>
+            </el-tooltip>
+            <el-tooltip
+              :content="$t('hysteria.config.insecure')"
+              placement="bottom"
+            >
+              <el-form-item label="insecure" prop="insecure">
+                <el-switch
+                  v-model="configForm.insecure"
+                  active-value="1"
+                  inactive-value="0"
+                />
+              </el-form-item>
+            </el-tooltip>
+            <el-tooltip
               :content="$t('hysteria.config.clashExtension')"
               placement="bottom"
             >
@@ -1241,6 +1269,9 @@ const { t } = useI18n();
 const hysteria2EnableKey = "HYSTERIA2_ENABLE";
 const hysteria2Remark = "HYSTERIA2_CONFIG_REMARK";
 const hysteria2ConfigPortHopping = "HYSTERIA2_CONFIG_PORT_HOPPING";
+const hysteria2ConfigNodeHost = "HYSTERIA2_CONFIG_NODE_HOST";
+const hysteria2ConfigSni = "HYSTERIA2_CONFIG_SNI";
+const hysteria2ConfigInsecure = "HYSTERIA2_CONFIG_INSECURE";
 const clashExtension = "CLASH_EXTENSION";
 const dataFormRef = ref(ElForm);
 
@@ -1289,6 +1320,9 @@ const state = reactive({
   configForm: {
     remark: "",
     portHopping: "",
+    nodeHost: "",
+    clientSni: "",
+    insecure: "0",
     clashExtension: "",
   },
   dataForm: { ...defaultHysteria2ServerConfig } as Hysteria2ServerConfig,
@@ -1460,6 +1494,9 @@ const handleReset = () => {
   state.configForm = {
     remark: "",
     portHopping: "",
+    nodeHost: "",
+    clientSni: "",
+    insecure: "0",
     clashExtension: "",
   };
   state.dataForm = deepCopy(defaultHysteria2ServerConfig);
@@ -1510,6 +1547,18 @@ const submitForm = () => {
         {
           key: hysteria2ConfigPortHopping,
           value: state.configForm.portHopping,
+        },
+        {
+          key: hysteria2ConfigNodeHost,
+          value: state.configForm.nodeHost,
+        },
+        {
+          key: hysteria2ConfigSni,
+          value: state.configForm.clientSni,
+        },
+        {
+          key: hysteria2ConfigInsecure,
+          value: state.configForm.insecure,
         },
         {
           key: clashExtension,
@@ -1658,6 +1707,9 @@ const setConfig = () => {
       hysteria2EnableKey,
       hysteria2Remark,
       hysteria2ConfigPortHopping,
+      hysteria2ConfigNodeHost,
+      hysteria2ConfigSni,
+      hysteria2ConfigInsecure,
       clashExtension,
     ],
   }).then((response) => {
@@ -1669,6 +1721,13 @@ const setConfig = () => {
         state.configForm.remark = configVo.value;
       } else if (configVo.key === hysteria2ConfigPortHopping) {
         state.configForm.portHopping = configVo.value;
+      } else if (configVo.key === hysteria2ConfigNodeHost) {
+        state.configForm.nodeHost = configVo.value;
+      } else if (configVo.key === hysteria2ConfigSni) {
+        state.configForm.clientSni = configVo.value;
+      } else if (configVo.key === hysteria2ConfigInsecure) {
+        state.configForm.insecure =
+          configVo.value === "1" || configVo.value === "true" ? "1" : "0";
       } else if (configVo.key === clashExtension) {
         state.configForm.clashExtension = configVo.value;
       }

@@ -15,6 +15,66 @@ import (
 	"time"
 )
 
+type hysteria2ClientExport struct {
+	serverHost string
+	sni        string
+	insecure   bool
+}
+
+func configValueOrEmpty(key string) (string, error) {
+	config, err := dao.GetConfig("key = ?", key)
+	if err != nil {
+		return "", err
+	}
+	if config.Value == nil {
+		return "", nil
+	}
+	return strings.TrimSpace(*config.Value), nil
+}
+
+func parseInsecureConfig(value string) bool {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "1", "true", "yes", "on":
+		return true
+	default:
+		return false
+	}
+}
+
+func getHysteria2ClientExport(fallbackHost string, hysteria2Config bo.Hysteria2ServerConfig) (hysteria2ClientExport, error) {
+	export := hysteria2ClientExport{
+		serverHost: strings.Split(fallbackHost, ":")[0],
+	}
+
+	nodeHost, err := configValueOrEmpty(constant.Hysteria2ConfigNodeHost)
+	if err != nil {
+		return export, err
+	}
+	if nodeHost != "" {
+		export.serverHost = strings.Split(nodeHost, ":")[0]
+	}
+
+	sni, err := configValueOrEmpty(constant.Hysteria2ConfigSni)
+	if err != nil {
+		return export, err
+	}
+	if sni != "" {
+		export.sni = sni
+	} else if hysteria2Config.ACME != nil &&
+		hysteria2Config.ACME.Domains != nil &&
+		len(hysteria2Config.ACME.Domains) > 0 {
+		export.sni = hysteria2Config.ACME.Domains[0]
+	}
+
+	insecureValue, err := configValueOrEmpty(constant.Hysteria2ConfigInsecure)
+	if err != nil {
+		return export, err
+	}
+	export.insecure = parseInsecureConfig(insecureValue)
+
+	return export, nil
+}
+
 func Hysteria2Auth(conPass string) (int64, string, error) {
 	if !Hysteria2IsRunning() {
 		return 0, "", errors.New("hysteria2 is not running")
@@ -132,6 +192,11 @@ func Hysteria2Subscribe(conPass string, clientType string, host string) (string,
 		return "", "", err
 	}
 
+	clientExport, err := getHysteria2ClientExport(host, hysteria2Config)
+	if err != nil {
+		return "", "", err
+	}
+
 	userInfo := ""
 	configStr := ""
 	if clientType == constant.Shadowrocket || clientType == constant.Clash {
@@ -144,7 +209,7 @@ func Hysteria2Subscribe(conPass string, clientType string, host string) (string,
 		hysteria2 := bo.Hysteria2{
 			Name:     hysteria2Name,
 			Type:     "hysteria2",
-			Server:   strings.Split(host, ":")[0],
+			Server:   clientExport.serverHost,
 			Port:     strings.Split(*hysteria2Config.Listen, ":")[1],
 			Ports:    *hysteria2ConfigPortHopping.Value,
 			Password: conPass,
@@ -175,13 +240,11 @@ func Hysteria2Subscribe(conPass string, clientType string, host string) (string,
 			}
 		}
 
-		if hysteria2Config.ACME != nil &&
-			hysteria2Config.ACME.Domains != nil &&
-			len(hysteria2Config.ACME.Domains) > 0 {
-			hysteria2.Sni = hysteria2Config.ACME.Domains[0]
+		if clientExport.sni != "" {
+			hysteria2.Sni = clientExport.sni
 		}
 
-		hysteria2.SkipCertVerify = false
+		hysteria2.SkipCertVerify = clientExport.insecure
 
 		proxyGroup := bo.ProxyGroup{
 			Name:    "PROXY",
@@ -210,7 +273,7 @@ func Hysteria2Subscribe(conPass string, clientType string, host string) (string,
 			}
 		}
 	} else if clientType == constant.V2rayN {
-		hysteria2Url, err := Hysteria2Url(*account.Id, strings.Split(host, ":")[0])
+		hysteria2Url, err := Hysteria2Url(*account.Id, host)
 		if err != nil {
 			return "", "", err
 		}
@@ -234,6 +297,11 @@ func Hysteria2Url(accountId int64, hostname string) (string, error) {
 		return "", err
 	}
 
+	clientExport, err := getHysteria2ClientExport(hostname, hysteria2Config)
+	if err != nil {
+		return "", err
+	}
+
 	urlConfig := ""
 	if hysteria2Config.Obfs != nil &&
 		hysteria2Config.Obfs.Type != nil &&
@@ -244,15 +312,17 @@ func Hysteria2Url(accountId int64, hostname string) (string, error) {
 		urlConfig += fmt.Sprintf("&obfs=salamander&obfs-password=%s", *hysteria2Config.Obfs.Salamander.Password)
 	}
 
-	if hysteria2Config.ACME != nil &&
-		hysteria2Config.ACME.Domains != nil &&
-		len(hysteria2Config.ACME.Domains) > 0 {
-		urlConfig += fmt.Sprintf("&sni=%s", hysteria2Config.ACME.Domains[0])
+	if clientExport.sni != "" {
+		urlConfig += fmt.Sprintf("&sni=%s", clientExport.sni)
 		// shadowrocket
-		urlConfig += fmt.Sprintf("&peer=%s", hysteria2Config.ACME.Domains[0])
+		urlConfig += fmt.Sprintf("&peer=%s", clientExport.sni)
 	}
 
-	urlConfig += "&insecure=0"
+	if clientExport.insecure {
+		urlConfig += "&insecure=1"
+	} else {
+		urlConfig += "&insecure=0"
+	}
 
 	if hysteria2Config.Ech != nil && hysteria2Config.Ech.KeyPath != "" {
 		echConfigList, err := util.ReadEchConfigList(hysteria2Config.Ech.KeyPath)
@@ -289,5 +359,5 @@ func Hysteria2Url(accountId int64, hostname string) (string, error) {
 	if urlConfig != "" {
 		urlConfig = "/?" + strings.TrimPrefix(urlConfig, "&")
 	}
-	return fmt.Sprintf("hysteria2://%s@%s%s", *account.ConPass, hostname, *hysteria2Config.Listen) + urlConfig, nil
+	return fmt.Sprintf("hysteria2://%s@%s%s", *account.ConPass, clientExport.serverHost, *hysteria2Config.Listen) + urlConfig, nil
 }

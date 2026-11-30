@@ -174,6 +174,12 @@ export default {
       remark: "Remark",
       portHopping:
         "Port Hopping, Multiple individual ports: 1234,5678,9012; A range of ports: 20000-50000; A combination of both: 1234,5000-6000,7044,8000-9000",
+      nodeHost:
+        "Node server address used in share links and subscriptions. When set, overrides the panel web hostname (for example a public IP or a DNS-only domain). Leave empty to use the panel hostname.",
+      clientSni:
+        "TLS SNI and Shadowrocket peer in client links. When set, overrides ACME domains for export only. Match the certificate CN/SAN when using a custom certificate.",
+      insecure:
+        "When enabled, client links and subscriptions set insecure=1 and Clash skip-cert-verify to true for self-signed or custom certificates.",
       clashExtension: "Clash subscription extension",
       listen:
         "When the IP address is omitted, the server will listen on all interfaces, both IPv4 and IPv6. To listen on IPv4 only, you can use 0.0.0.0:443. To listen on IPv6 only, you can use [::]:443. Hysteria >= 2.8.0, supports port hopping.",
