@@ -18,6 +18,9 @@ func InitCron() error {
 		logrus.Errorf("cron add func CronHandleAccount err: %v", err)
 		return errors.New("cron add func CronHandleAccount err")
 	}
+	if _, err := c.AddFunc("@every 1m", service.RefreshDueSubscriptionSources); err != nil {
+		return err
+	}
 	resetTrafficCron, err := dao.GetConfig("key = ?", constant.ResetTrafficCron)
 	if err != nil {
 		return err

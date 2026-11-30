@@ -11,10 +11,15 @@ import (
 )
 
 var validate *validator.Validate
+var connectionPasswordPattern = regexp.MustCompile(`^[a-zA-Z0-9!@#$%^&*()_+=-]{6,32}$`)
 
 func init() {
 	validate = validator.New()
 	_ = validate.RegisterValidation("validateStr", validateStr)
+	_ = validate.RegisterValidation("validateConPass", func(f validator.FieldLevel) bool {
+		password := f.Field().String()
+		return password == "" || connectionPasswordPattern.MatchString(password)
+	})
 }
 
 func validateStr(f validator.FieldLevel) bool {

@@ -17,4 +17,6 @@ type Account struct {
 	LoginAt *int64  `gorm:"column:login_at;default:0" json:"loginAt"`
 	ConAt   *int64  `gorm:"column:con_at;default:0" json:"conAt"`
 	Remark  *string `gorm:"column:remark;default:''" json:"remark"`
+
+	SubscriptionToken *string `gorm:"column:subscription_token" json:"subscriptionToken"`
 }

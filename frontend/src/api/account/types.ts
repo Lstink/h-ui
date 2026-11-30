@@ -6,8 +6,8 @@ export interface AccountPageDto extends BaseDto {
 
 export interface AccountUpdateDto extends IdDto {
   username: string;
-  pass: string;
-  conPass: string;
+  pass?: string;
+  conPass?: string;
   quota: number;
   expireTime: number;
   deviceNo: number;
@@ -17,8 +17,7 @@ export interface AccountUpdateDto extends IdDto {
 
 export interface AccountSaveDto {
   username: string;
-  pass: string;
-  conPass: string;
+  conPass?: string;
   quota: number;
   expireTime: number;
   deviceNo: number;
@@ -64,8 +63,9 @@ export interface AccountInfo {
 
 export interface AccountForm extends IdDto {
   username: string;
-  pass: string;
-  conPass: string;
+  role?: string;
+  pass?: string;
+  conPass?: string;
   quota: number;
   expireTime: number;
   deviceNo: number;

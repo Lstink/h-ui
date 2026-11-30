@@ -24,9 +24,23 @@ ALTER TABLE account
 CREATE INDEX IF NOT EXISTS account_deleted_index ON account (deleted);
 CREATE INDEX IF NOT EXISTS account_username_index ON account (username);
 CREATE INDEX IF NOT EXISTS account_con_pass_index ON account (con_pass);
+ALTER TABLE account ADD COLUMN subscription_token TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS account_subscription_token_index ON account (subscription_token);
+CREATE TABLE IF NOT EXISTS subscription_source (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id INTEGER NOT NULL REFERENCES account(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    url TEXT NOT NULL,
+    snapshot TEXT NOT NULL,
+    status TEXT NOT NULL,
+    last_success_at INTEGER NOT NULL,
+    last_attempt_at INTEGER NOT NULL,
+    revision INTEGER NOT NULL,
+    UNIQUE (account_id, url)
+);
 CREATE INDEX IF NOT EXISTS account_pass_index ON account (pass);
 INSERT INTO account (id, username, pass, con_pass, quota, download, upload, expire_time, device_no, role)
-SELECT 1 ,'sysadmin', '02f382b76ca1ab7aa06ab03345c7712fd5b971fb0c0f2aef98bac9cd', 'sysadmin.sysadmin', -1, 0, 0, 253370736000000, 6, 'admin'
+SELECT 1 ,'sysadmin', '02f382b76ca1ab7aa06ab03345c7712fd5b971fb0c0f2aef98bac9cd', lower(hex(randomblob(16))), -1, 0, 0, 253370736000000, 6, 'admin'
     WHERE NOT EXISTS (SELECT 1 FROM account WHERE id = 1);
 CREATE TABLE IF NOT EXISTS config
 (

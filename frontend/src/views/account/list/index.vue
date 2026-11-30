@@ -235,6 +235,9 @@
             <el-button type="primary" link @click="handleSubscribe(scope.row)"
               >{{ $t("common.subscribe") }}
             </el-button>
+            <el-button type="primary" link @click="subscriptionAccount = scope.row">
+              {{ $t("subscriptionSources.title") }}
+            </el-button>
             <el-button type="primary" link @click="handleNodeUrl(scope.row)"
               >{{ $t("common.nodeUrl") }}
             </el-button>
@@ -284,6 +287,13 @@
       />
     </el-card>
 
+    <subscription-sources-dialog
+      v-if="subscriptionAccount"
+      :account-id="subscriptionAccount.id"
+      :account-name="subscriptionAccount.username"
+      @closed="subscriptionAccount = undefined"
+    />
+
     <el-dialog
       :title="dialog.title"
       v-model="dialog.visible"
@@ -317,7 +327,11 @@
             clearable
           />
         </el-form-item>
-        <el-form-item :label="$t('account.pass')" prop="pass">
+        <el-form-item
+          v-if="dataForm.role === 'admin'"
+          :label="$t('account.pass')"
+          prop="pass"
+        >
           <el-input
             v-model="dataForm.pass"
             :placeholder="$t('account.pass')"
@@ -331,12 +345,13 @@
         <el-form-item :label="$t('account.conPass')" prop="conPass">
           <el-input
             v-model="dataForm.conPass"
-            :placeholder="$t('account.conPass')"
+            :placeholder="
+              $t(dataForm.id ? 'account.keepConPass' : 'account.generateConPass')
+            "
             maxlength="50"
             clearable
             type="password"
             show-password
-            ref="dataFormConPassRef"
           />
         </el-form-item>
         <el-form-item :label="$t('account.quota')" prop="quota">
@@ -490,14 +505,16 @@ import {
 } from "@/api/hysteria2/types";
 import copy from "copy-to-clipboard";
 import { useRoute } from "vue-router";
+import SubscriptionSourcesDialog from "./components/SubscriptionSourcesDialog.vue";
 
 const { t } = useI18n();
 const route = useRoute();
+const subscriptionAccount = ref<AccountVo>();
 const queryFormRef = ref(ElForm); // 查询表单
 const dataFormRef = ref(ElForm); // 用户表单
 const kickFormRef = ref(ElForm); // 下线表单
 const dataFormPassRef = ref(ElInput);
-const dataFormConPassRef = ref(ElInput);
+const connectionPasswordPattern = /^[a-zA-Z0-9!@#$%^&*()_+=-]{6,32}$/;
 
 const dataFormAddRules = {
   remark: [
@@ -520,26 +537,9 @@ const dataFormAddRules = {
       trigger: ["change", "blur"],
     },
   ],
-  pass: [
-    {
-      required: true,
-      message: "Required",
-      trigger: ["change", "blur"],
-    },
-    {
-      pattern: /^[a-zA-Z0-9!@#$%^&*()_+-=]{6,32}$/,
-      message: "Pass format is incorrect",
-      trigger: ["change", "blur"],
-    },
-  ],
   conPass: [
     {
-      required: true,
-      message: "Required",
-      trigger: ["change", "blur"],
-    },
-    {
-      pattern: /^[a-zA-Z0-9!@#$%^&*()_+-=]{6,32}$/,
+      pattern: connectionPasswordPattern,
       message: "ConPass format is incorrect",
       trigger: ["change", "blur"],
     },
@@ -592,8 +592,8 @@ const dataFormUpdateRules = {
   ],
   conPass: [
     {
-      pattern: /^[a-zA-Z0-9!@#$%^&*()_+-=]{6,32}$/,
-      message: "Pass format is incorrect",
+      pattern: connectionPasswordPattern,
+      message: "ConPass format is incorrect",
       trigger: ["change", "blur"],
     },
   ],
@@ -686,6 +686,9 @@ const {
 const resetDataForm = () => {
   Object.assign(state.dataForm, {
     id: undefined,
+    role: undefined,
+    pass: undefined,
+    conPass: undefined,
     quota: 0,
     expireTime: getMonthLater(),
     deleted: 0,
@@ -731,7 +734,7 @@ const handleAdd = () => {
 const handleUpdate = async (row: { [key: string]: any }) => {
   const id = row.id;
   const { data } = await getAccountApi({ id: id });
-  Object.assign(state.dataForm, data);
+  Object.assign(state.dataForm, data, { pass: undefined, conPass: undefined });
   quotaTmp.value = data.quota;
   dialog.value = {
     title: t("common.update"),
@@ -841,9 +844,7 @@ const closeDialog = () => {
   dataFormRef.value.resetFields();
   dataFormRef.value.clearValidate();
 
-  if (dialog.value.title == t("common.update")) {
-    resetDataForm();
-  }
+  resetDataForm();
 };
 
 /**

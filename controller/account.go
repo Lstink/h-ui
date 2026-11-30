@@ -35,9 +35,9 @@ func Login(c *gin.Context) {
 		TokenType:   constant.TokenType,
 		AccessToken: token,
 	}
-	go func() {
-		_ = service.TelegramLoginRemind(*loginDto.Username, c.ClientIP())
-	}()
+	go func(username, clientIP string) {
+		_ = service.TelegramLoginRemind(username, clientIP)
+	}(*loginDto.Username, c.ClientIP())
 	vo.Success(jwtVo, c)
 }
 
@@ -103,12 +103,9 @@ func SaveAccount(c *gin.Context) {
 		return
 	}
 
-	passEncrypt := util.SHA224String(*accountSaveDto.Pass)
-	conPass := fmt.Sprintf("%s.%s", *accountSaveDto.Username, *accountSaveDto.ConPass)
 	account := entity.Account{
 		Username:   accountSaveDto.Username,
-		Pass:       &passEncrypt,
-		ConPass:    &conPass,
+		ConPass:    accountSaveDto.ConPass,
 		Quota:      accountSaveDto.Quota,
 		ExpireTime: accountSaveDto.ExpireTime,
 		DeviceNo:   accountSaveDto.DeviceNo,
@@ -156,22 +153,23 @@ func UpdateAccount(c *gin.Context) {
 		return
 	}
 
-	if accountUpdateDto.Deleted != nil && *accountUpdateDto.Deleted == 1 {
+	settingPass := accountUpdateDto.Pass != nil && *accountUpdateDto.Pass != ""
+	disabling := accountUpdateDto.Deleted != nil && *accountUpdateDto.Deleted == 1
+	var passEncrypt *string
+	if settingPass || disabling {
 		account, err := service.GetAccount(*accountUpdateDto.Id)
 		if err != nil {
 			vo.Fail(err.Error(), c)
 			return
 		}
-		if *account.Role == "admin" {
+		if disabling && *account.Role == "admin" {
 			vo.Fail("the admin account cannot be deleted", c)
 			return
 		}
-	}
-
-	var passEncrypt *string
-	if accountUpdateDto.Pass != nil && *accountUpdateDto.Pass != "" {
-		passEncryptSha224 := util.SHA224String(*accountUpdateDto.Pass)
-		passEncrypt = &passEncryptSha224
+		if settingPass && *account.Role == "admin" {
+			hash := util.SHA224String(*accountUpdateDto.Pass)
+			passEncrypt = &hash
+		}
 	}
 
 	account := entity.Account{

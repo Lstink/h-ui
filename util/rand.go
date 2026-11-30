@@ -1,6 +1,17 @@
 package util
 
-import "crypto/rand"
+import (
+	"crypto/rand"
+	"encoding/hex"
+)
+
+func RandomToken() (string, error) {
+	var bytes [16]byte
+	if _, err := rand.Read(bytes[:]); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(bytes[:]), nil
+}
 
 const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 

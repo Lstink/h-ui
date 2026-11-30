@@ -30,6 +30,11 @@ func runReset(cmd *cobra.Command, args []string) {
 		fmt.Println(err.Error())
 		os.Exit(1)
 	}
+	connectionPassword, err := util.RandomToken()
+	if err != nil {
+		fmt.Println(err.Error())
+		os.Exit(1)
+	}
 	if err = dao.InitSqliteDB(); err != nil {
 		fmt.Println(err.Error())
 		os.Exit(1)
@@ -37,7 +42,7 @@ func runReset(cmd *cobra.Command, args []string) {
 	if err = dao.UpdateAccount([]int64{1}, map[string]interface{}{
 		"username": username,
 		"pass":     util.SHA224String(password),
-		"con_pass": fmt.Sprintf("%s.%s", username, password)}); err != nil {
+		"con_pass": connectionPassword}); err != nil {
 		fmt.Println(err.Error())
 		os.Exit(1)
 	}
@@ -47,5 +52,5 @@ func runReset(cmd *cobra.Command, args []string) {
 	}
 	fmt.Println(fmt.Sprintf("h-ui Login Username: %s", username))
 	fmt.Println(fmt.Sprintf("h-ui Login Password: %s", password))
-	fmt.Println(fmt.Sprintf("h-ui Connection Password: %s", fmt.Sprintf("%s.%s", username, password)))
+	fmt.Printf("h-ui Connection Password: %s\n", connectionPassword)
 }

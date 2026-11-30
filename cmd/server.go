@@ -47,7 +47,8 @@ func runServer(port string) error {
 		return err
 	}
 
-	r := gin.Default()
+	r := gin.New()
+	r.Use(middleware.AccessLogHandler(), gin.Recovery())
 	router.Router(r, config.Value)
 
 	serverPort, crtPath, keyPath, err := service.GetServerPortAndCert()

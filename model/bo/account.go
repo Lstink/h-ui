@@ -27,4 +27,6 @@ type AccountExport struct {
 	LoginAt      int64     `json:"loginAt"`
 	ConAt        int64     `json:"conAt"`
 	Remark       string    `json:"remark"`
+
+	SubscriptionToken *string `json:"subscriptionToken,omitempty"`
 }

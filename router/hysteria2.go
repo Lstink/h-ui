@@ -11,7 +11,8 @@ func initHysteria2AuthRouter(hysteria2Api *gin.RouterGroup) {
 		hysteria2.POST("/auth", controller.Hysteria2Auth)
 
 	}
-	hysteria2Api.GET("/:conPass", controller.Hysteria2Subscribe)
+	hysteria2Api.GET("/sub/:token", controller.Hysteria2Subscribe)
+	hysteria2Api.GET("/:conPass", controller.Hysteria2LegacySubscribe)
 }
 
 func initHysteria2Router(hysteria2Api *gin.RouterGroup) {

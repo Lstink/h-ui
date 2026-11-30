@@ -149,12 +149,12 @@ rm -rf /h-ui
 Automatic Installation ([install.sh](install.sh)):
 
 - Login Username/Password: Random 6 characters
-- Connection Password: {Login Username}.{Login Password}
+- Connection Password: An independently generated random string
 
 Manual Installation:
 
 - Login Username/Password: sysadmin/sysadmin
-- Connection Password: sysadmin.sysadmin
+- Connection Password: An independently generated random string
 
 Note: Only the system administrator can log in.
 
@@ -162,6 +162,12 @@ Note: Only the system administrator can log in.
 
 Export the user, system configuration, and Hysteria2 configuration in the management background, redeploy the latest
 version of h-ui, and import the data into the management background after the deployment is complete.
+
+## Merge Subscription Nodes
+
+Open **Subscription nodes** for an account, then add the public HTTPS subscription URL from another h-ui panel. Once it syncs, refreshing the original subscription lists both nodes. The remote panel manages its node's usage and expiry.
+
+Subscription sources are stored in SQLite. Back up and restore the data directory to preserve them when moving the panel.
 
 ## FAQ
 

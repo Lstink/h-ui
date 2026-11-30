@@ -1,8 +1,8 @@
 package service
 
 import (
+	"encoding/hex"
 	"errors"
-	"fmt"
 	"github.com/gin-gonic/gin"
 	"h-ui/dao"
 	"h-ui/model/bo"
@@ -10,6 +10,7 @@ import (
 	"h-ui/model/dto"
 	"h-ui/model/entity"
 	"h-ui/model/vo"
+	"h-ui/util"
 )
 
 func Login(username string, pass string) (string, error) {
@@ -31,6 +32,13 @@ func PageAccount(accountPageDto dto.AccountPageDto) ([]entity.Account, int64, er
 }
 
 func SaveAccount(account entity.Account) error {
+	if account.ConPass == nil || *account.ConPass == "" {
+		password, err := util.RandomToken()
+		if err != nil {
+			return err
+		}
+		account.ConPass = &password
+	}
 	_, err := dao.SaveAccount(account)
 	return err
 }
@@ -48,7 +56,7 @@ func UpdateAccount(account entity.Account) error {
 		updates["pass"] = *account.Pass
 	}
 	if account.ConPass != nil && *account.ConPass != "" {
-		updates["con_pass"] = fmt.Sprintf("%s.%s", *account.Username, *account.ConPass)
+		updates["con_pass"] = *account.ConPass
 	}
 	if account.Quota != nil {
 		updates["quota"] = *account.Quota
@@ -128,6 +136,8 @@ func ListExportAccount() ([]bo.AccountExport, error) {
 			LoginAt:      *item.LoginAt,
 			ConAt:        *item.ConAt,
 			Remark:       *item.Remark,
+
+			SubscriptionToken: item.SubscriptionToken,
 		}
 		accountExports = append(accountExports, accountExport)
 	}
@@ -139,6 +149,17 @@ func ReleaseKickAccount(id int64) error {
 }
 
 func UpsertAccount(accounts []entity.Account) error {
+	for i := range accounts {
+		token := accounts[i].SubscriptionToken
+		if token == nil || *token == "" {
+			accounts[i].SubscriptionToken = nil
+			continue
+		}
+		decoded, err := hex.DecodeString(*token)
+		if err != nil || len(decoded) != 16 {
+			return errors.New("invalid subscription token")
+		}
+	}
 	return dao.UpsertAccount(accounts)
 }
 

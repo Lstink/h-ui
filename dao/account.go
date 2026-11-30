@@ -13,43 +13,110 @@ import (
 )
 
 func SaveAccount(account entity.Account) (int64, error) {
-	if tx := sqliteDB.Save(&account); tx.Error != nil {
-		logrus.Errorf("%v", tx.Error)
-		return 0, errors.New(constant.SysError)
+	err := sqliteDB.Transaction(func(tx *gorm.DB) error {
+		if err := checkConnectionPassword(tx, *account.ConPass, nil); err != nil {
+			return err
+		}
+		if err := tx.Create(&account).Error; err != nil {
+			logrus.Error(err)
+			return errors.New(constant.SysError)
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
 	}
 	return *account.Id, nil
 }
 
+func checkConnectionPassword(tx *gorm.DB, password string, excludeIDs []int64) error {
+	query := tx.Model(&entity.Account{}).Where("con_pass = ?", password)
+	if len(excludeIDs) > 0 {
+		query = query.Where("id not in ?", excludeIDs)
+	}
+	var count int64
+	if err := query.Count(&count).Error; err != nil {
+		logrus.Error(err)
+		return errors.New(constant.SysError)
+	}
+	if count > 0 {
+		return errors.New("connection password already in use")
+	}
+	return nil
+}
+
 func DeleteAccount(ids []int64) error {
-	if tx := sqliteDB.Where("id in ?", ids).Delete(&entity.Account{}); tx.Error != nil {
-		logrus.Errorf("%v", tx.Error)
+	err := sqliteDB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("account_id in ?", ids).Delete(&entity.SubscriptionSource{}).Error; err != nil {
+			return err
+		}
+		return tx.Where("id in ?", ids).Delete(&entity.Account{}).Error
+	})
+	if err != nil {
+		logrus.Error(err)
 		return errors.New(constant.SysError)
 	}
 	return nil
 }
 
 func UpdateAccount(ids []int64, updates map[string]interface{}) error {
-	if len(updates) > 0 {
-		updates["update_time"] = time.Now().Format("2006-01-02 15:04:05")
-		if tx := sqliteDB.Model(&entity.Account{}).
-			Where("id in ?", ids).
-			Updates(updates); tx.Error != nil {
-			logrus.Errorf("%v", tx.Error)
+	if len(updates) == 0 {
+		return nil
+	}
+	updates["update_time"] = time.Now().Format("2006-01-02 15:04:05")
+	update := func(tx *gorm.DB) error {
+		if err := tx.Model(&entity.Account{}).Where("id in ?", ids).Updates(updates).Error; err != nil {
+			logrus.Error(err)
 			return errors.New(constant.SysError)
 		}
+		return nil
 	}
-	return nil
+	password, changesPassword := updates["con_pass"].(string)
+	if !changesPassword {
+		return update(sqliteDB)
+	}
+	return sqliteDB.Transaction(func(tx *gorm.DB) error {
+		if err := checkConnectionPassword(tx, password, ids); err != nil {
+			return err
+		}
+		return update(tx)
+	})
+}
+
+func SetAccountSubscriptionTokenIfMissing(id int64, token string) error {
+	return sqliteDB.Model(&entity.Account{}).
+		Where("id = ? and subscription_token is null", id).
+		UpdateColumn("subscription_token", token).Error
 }
 
 func UpsertAccount(accounts []entity.Account) error {
-	if tx := sqliteDB.Model(&entity.Account{}).Clauses(clause.OnConflict{
-		Columns:   []clause.Column{{Name: "username"}},
-		DoUpdates: clause.AssignmentColumns([]string{"pass", "con_pass", "quota", "download", "upload", "expire_time", "kick_util_time", "device_no", "role", "deleted", "create_time", "update_time", "login_at", "con_at", "remark"}),
-	}).Create(accounts); tx.Error != nil {
-		logrus.Errorf("%v", tx.Error)
-		return errors.New(constant.SysError)
-	}
-	return nil
+	assignments := clause.AssignmentColumns([]string{"pass", "con_pass", "quota", "download", "upload", "expire_time", "kick_util_time", "device_no", "role", "deleted", "create_time", "update_time", "login_at", "con_at", "remark"})
+	assignments = append(assignments, clause.Assignment{
+		Column: clause.Column{Name: "subscription_token"},
+		Value:  gorm.Expr("coalesce(excluded.subscription_token, account.subscription_token)"),
+	})
+	return sqliteDB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Clauses(clause.OnConflict{
+			Columns:   []clause.Column{{Name: "username"}},
+			DoUpdates: assignments,
+		}).CreateInBatches(accounts, 100).Error; err != nil {
+			logrus.Error(err)
+			return errors.New(constant.SysError)
+		}
+		for _, account := range accounts {
+			if account.ConPass == nil || *account.ConPass == "" {
+				continue
+			}
+			var count int64
+			if err := tx.Model(&entity.Account{}).Where("con_pass = ?", *account.ConPass).Count(&count).Error; err != nil {
+				return errors.New(constant.SysError)
+			}
+			if count > 1 {
+				return errors.New("connection password already in use")
+			}
+		}
+		return nil
+	})
 }
 
 func UpdateAccountTraffic(username string, download int64, upload int64) error {

@@ -22,6 +22,6 @@ type ProxyGroup struct {
 }
 
 type ClashConfig struct {
-	Proxies     []interface{} `yaml:"proxies"`
-	ProxyGroups []ProxyGroup  `yaml:"proxy-groups"`
+	Proxies     []Hysteria2  `yaml:"proxies"`
+	ProxyGroups []ProxyGroup `yaml:"proxy-groups"`
 }

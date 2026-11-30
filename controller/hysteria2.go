@@ -13,6 +13,7 @@ import (
 	"h-ui/util"
 	"net/url"
 	"os"
+	"path"
 	"strings"
 	"time"
 )
@@ -108,6 +109,7 @@ func ListRelease(c *gin.Context) {
 }
 
 func Hysteria2Url(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
 	hysteria2UrlDto, err := validateField(c, dto.Hysteria2UrlDto{})
 	if err != nil {
 		return
@@ -132,6 +134,7 @@ func Hysteria2Url(c *gin.Context) {
 }
 
 func Hysteria2SubscribeUrl(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
 	hysteria2SubscribeUrlDto, err := validateField(c, dto.Hysteria2SubscribeUrlDto{})
 	if err != nil {
 		return
@@ -156,12 +159,21 @@ func Hysteria2SubscribeUrl(c *gin.Context) {
 }
 
 func Hysteria2Subscribe(c *gin.Context) {
-	conPass := c.Param("conPass")
-	conPass, err := url.QueryUnescape(conPass)
+	serveHysteria2Subscription(c, c.Param("token"), service.Hysteria2Subscribe)
+}
+
+func Hysteria2LegacySubscribe(c *gin.Context) {
+	conPass, err := url.QueryUnescape(path.Base(c.Request.URL.EscapedPath()))
 	if err != nil {
 		vo.Fail("url decode err", c)
 		return
 	}
+	serveHysteria2Subscription(c, conPass, service.Hysteria2LegacySubscribe)
+}
+
+func serveHysteria2Subscription(c *gin.Context, credential string, subscribe func(string, string, string, bool) (string, string, error)) {
+	c.Header("Cache-Control", "no-store")
+	c.Header("Referrer-Policy", "no-referrer")
 	userAgent := strings.ToLower(c.Request.Header.Get("User-Agent"))
 	host := c.Request.Host
 
@@ -183,7 +195,8 @@ func Hysteria2Subscribe(c *gin.Context) {
 		clientType = constant.Clash
 	}
 
-	userInfo, configStr, err := service.Hysteria2Subscribe(conPass, clientType, host)
+	localOnly := c.GetHeader(service.SubscriptionLocalOnlyHeader) == "1"
+	userInfo, configStr, err := subscribe(credential, clientType, host, localOnly)
 	if err != nil {
 		vo.Fail(err.Error(), c)
 		return

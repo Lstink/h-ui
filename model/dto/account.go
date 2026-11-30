@@ -14,8 +14,7 @@ type LoginDto struct {
 
 type AccountSaveDto struct {
 	Username   *string `json:"username" form:"username" validate:"required,min=6,max=32,validateStr"`
-	Pass       *string `json:"pass" form:"pass" validate:"required,min=6,max=32,validateStr"`
-	ConPass    *string `json:"conPass" form:"conPass" validate:"required,min=6,max=32,validateStr"`
+	ConPass    *string `json:"conPass" form:"conPass" validate:"omitempty,validateConPass"`
 	Quota      *int64  `json:"quota" form:"quota" validate:"required,min=-1"`
 	ExpireTime *int64  `json:"expireTime" form:"expireTime" validate:"required,min=0"`
 	DeviceNo   *int64  `json:"deviceNo" form:"deviceNo" validate:"required,min=1"`
@@ -26,8 +25,8 @@ type AccountSaveDto struct {
 type AccountUpdateDto struct {
 	IdDto
 	Username   *string `json:"username" form:"username" validate:"omitempty,min=6,max=32,validateStr"`
-	Pass       *string `json:"pass" form:"pass" validate:"omitempty,min=6,max=32,validateStr"`
-	ConPass    *string `json:"conPass" form:"conPass" validate:"omitempty,min=6,max=32,validateStr"`
+	Pass       *string `json:"pass" form:"pass" validate:"omitempty,validateStr"`
+	ConPass    *string `json:"conPass" form:"conPass" validate:"omitempty,validateConPass"`
 	Quota      *int64  `json:"quota" form:"quota" validate:"omitempty,min=-1"`
 	ExpireTime *int64  `json:"expireTime" form:"expireTime" validate:"omitempty,min=0"`
 	DeviceNo   *int64  `json:"deviceNo" form:"deviceNo" validate:"omitempty,min=1"`

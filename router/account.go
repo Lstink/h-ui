@@ -19,5 +19,11 @@ func initAccountAdminRouter(accountApi *gin.RouterGroup) {
 		account.POST("/exportAccount", controller.ExportAccount)
 		account.POST("/releaseKickAccount", controller.ReleaseKickAccount)
 		account.GET("/verifyDefaultPass", controller.VerifyDefaultPass)
+		sources := account.Group("/:accountID/subscriptionSources")
+		sources.GET("", controller.ListSubscriptionSources)
+		sources.POST("", controller.SaveSubscriptionSource)
+		sources.PUT("/:sourceID", controller.SaveSubscriptionSource)
+		sources.POST("/:sourceID/refresh", controller.RefreshSubscriptionSource)
+		sources.DELETE("/:sourceID", controller.DeleteSubscriptionSource)
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"github.com/sirupsen/logrus"
 	"gopkg.in/natefinch/lumberjack.v2"
 	"h-ui/model/constant"
+	"strings"
 	"time"
 )
 
@@ -30,6 +31,9 @@ func LogHandler() gin.HandlerFunc {
 		clientIP := c.ClientIP()
 		reqMethod := c.Request.Method
 		reqUri := c.Request.RequestURI
+		if isSubscriptionRoute(c.FullPath()) {
+			reqUri = c.FullPath()
+		}
 
 		logrus.WithFields(logrus.Fields{
 			"statusCode":  statusCode,
@@ -40,4 +44,19 @@ func LogHandler() gin.HandlerFunc {
 		}).Info()
 		c.Next()
 	}
+}
+
+func AccessLogHandler() gin.HandlerFunc {
+	logger := gin.Logger()
+	return func(c *gin.Context) {
+		if isSubscriptionRoute(c.FullPath()) {
+			c.Next()
+			return
+		}
+		logger(c)
+	}
+}
+
+func isSubscriptionRoute(route string) bool {
+	return strings.HasSuffix(route, "/hui/sub/:token") || strings.HasSuffix(route, "/hui/:conPass")
 }
