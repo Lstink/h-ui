@@ -69,6 +69,15 @@ INSERT INTO config (key, value, remark)
 SELECT 'HYSTERIA2_CONFIG_PORT_HOPPING', '', 'Hysteria2 Config Port Hopping'
     WHERE NOT EXISTS (SELECT 1 FROM config WHERE key = 'HYSTERIA2_CONFIG_PORT_HOPPING');
 INSERT INTO config (key, value, remark)
+SELECT 'HYSTERIA2_CONFIG_NODE_HOST', '', 'Hysteria2 Client Node Host'
+    WHERE NOT EXISTS (SELECT 1 FROM config WHERE key = 'HYSTERIA2_CONFIG_NODE_HOST');
+INSERT INTO config (key, value, remark)
+SELECT 'HYSTERIA2_CONFIG_SNI', '', 'Hysteria2 Client SNI'
+    WHERE NOT EXISTS (SELECT 1 FROM config WHERE key = 'HYSTERIA2_CONFIG_SNI');
+INSERT INTO config (key, value, remark)
+SELECT 'HYSTERIA2_CONFIG_INSECURE', '0', 'Hysteria2 Client Insecure'
+    WHERE NOT EXISTS (SELECT 1 FROM config WHERE key = 'HYSTERIA2_CONFIG_INSECURE');
+INSERT INTO config (key, value, remark)
 SELECT 'RESET_TRAFFIC_CRON', '', 'Reset Traffic Cron'
     WHERE NOT EXISTS (SELECT 1 FROM config WHERE key = 'RESET_TRAFFIC_CRON');
 INSERT INTO config (key, value, remark)

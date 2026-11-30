@@ -173,6 +173,12 @@ export default {
       remark: "别名",
       portHopping:
         "端口跳跃，多个单端口：1234,5678,9012；端口范围：20000-50000；两者的组合：1234,5000-6000,7044,8000-9000",
+      nodeHost:
+        "分享链接与订阅中使用的节点服务器地址。设置后将覆盖面板网页域名（例如公网 IP 或仅 DNS 的域名），留空则使用面板域名。",
+      clientSni:
+        "客户端链接中的 TLS SNI 与 Shadowrocket peer。设置后仅用于导出，可覆盖 ACME 域名。使用自定义证书时请与证书 CN/SAN 一致。",
+      insecure:
+        "启用后，客户端链接与订阅将设置 insecure=1，并在 Clash 中启用 skip-cert-verify，适用于自签名或自定义证书。",
       clashExtension: "Clash 订阅扩展",
       listen:
         "当只有端口没有 IP 地址时，服务器将监听所有可用的 IPv4 和 IPv6 地址。要仅监听 IPv4，可以使用 0.0.0.0:443。要仅监听 IPv6，可以使用 [::]:443。Hysteria >= 2.8.0，支持端口跳跃。",
