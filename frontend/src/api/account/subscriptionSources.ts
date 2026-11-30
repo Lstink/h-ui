@@ -1,6 +1,13 @@
 import type { AxiosPromise } from "axios";
 import request from "@/utils/request";
 
+export interface SubscriptionNode {
+  name: string;
+  server: string;
+  port: string;
+  ports?: string;
+}
+
 export interface SubscriptionSource {
   id: number;
   name: string;
@@ -8,12 +15,14 @@ export interface SubscriptionSource {
   status: "ready" | "stale" | "unavailable" | "denied";
   nodeCount: number;
   lastSuccessAt: number;
+  nodes: SubscriptionNode[];
 }
 
-export function listSubscriptionSources(
-  accountId: number
-): AxiosPromise<SubscriptionSource[]> {
-  return request.get(`/account/${accountId}/subscriptionSources`);
+export function getSubscriptionNodeManagement(accountId: number): AxiosPromise<{
+  localNode: SubscriptionNode | null;
+  sources: SubscriptionSource[];
+}> {
+  return request.get(`/account/${accountId}/subscriptionNodes`);
 }
 
 export function saveSubscriptionSource(

@@ -65,6 +65,13 @@ func subscriptionNodeKey(node bo.Hysteria2) bo.Hysteria2 {
 	return node
 }
 
+func subscriptionNodeName(node bo.Hysteria2) string {
+	if strings.TrimSpace(node.Name) == "" {
+		return node.Server
+	}
+	return node.Name
+}
+
 func mergedSubscriptionNodes(local bo.Hysteria2, accountID int64, localOnly bool) []bo.Hysteria2 {
 	nodes := []bo.Hysteria2{local}
 	if localOnly {
@@ -76,7 +83,6 @@ func mergedSubscriptionNodes(local bo.Hysteria2, accountID int64, localOnly bool
 		return nodes
 	}
 	seen := map[bo.Hysteria2]bool{subscriptionNodeKey(local): true}
-	names := map[string]bool{local.Name: true, "PROXY": true}
 	now := time.Now()
 	for _, source := range sources {
 		for _, node := range usableSubscriptionNodes(source, now) {
@@ -85,15 +91,7 @@ func mergedSubscriptionNodes(local bo.Hysteria2, accountID int64, localOnly bool
 				continue
 			}
 			seen[key] = true
-			name := source.Name
-			if node.Name != "" && node.Name != source.Name {
-				name += " / " + node.Name
-			}
-			node.Name = name
-			for n := 2; names[node.Name]; n++ {
-				node.Name = fmt.Sprintf("%s (%d)", name, n)
-			}
-			names[node.Name] = true
+			node.Name = subscriptionNodeName(node)
 			nodes = append(nodes, node)
 		}
 	}
@@ -101,16 +99,38 @@ func mergedSubscriptionNodes(local bo.Hysteria2, accountID int64, localOnly bool
 }
 
 func renderSubscriptionYAML(nodes []bo.Hysteria2, clientType string) (string, error) {
+	const groupName = "PROXY"
+	// Clash-compatible configurations index nodes and policy groups by name.
+	used := map[string]bool{
+		groupName: true, "DIRECT": true, "REJECT": true, "REJECT-DROP": true,
+		"COMPATIBLE": true, "PASS": true, "PASS-RULE": true, "GLOBAL": true,
+	}
+	originalNames := make(map[string]bool, len(nodes))
+	for _, node := range nodes {
+		originalNames[node.Name] = true
+	}
 	names := make([]string, 0, len(nodes))
-	for i := range nodes {
-		names = append(names, nodes[i].Name)
-		if clientType == constant.Shadowrocket && nodes[i].Obfs == "salamander" {
-			nodes[i].Obfs, nodes[i].ObfsPassword = nodes[i].ObfsPassword, ""
+	proxies := make([]bo.Hysteria2, 0, len(nodes))
+	for _, node := range nodes {
+		if used[node.Name] {
+			for suffix := 2; ; suffix++ {
+				candidate := fmt.Sprintf("%s (%d)", node.Name, suffix)
+				if !used[candidate] && !originalNames[candidate] {
+					node.Name = candidate
+					break
+				}
+			}
 		}
+		used[node.Name] = true
+		names = append(names, node.Name)
+		if clientType == constant.Shadowrocket && node.Obfs == "salamander" {
+			node.Obfs, node.ObfsPassword = node.ObfsPassword, ""
+		}
+		proxies = append(proxies, node)
 	}
 	config := bo.ClashConfig{
-		Proxies:     nodes,
-		ProxyGroups: []bo.ProxyGroup{{Name: "PROXY", Type: "select", Proxies: names}},
+		Proxies:     proxies,
+		ProxyGroups: []bo.ProxyGroup{{Name: groupName, Type: "select", Proxies: names}},
 	}
 	body, err := yaml.Marshal(config)
 	if err != nil {

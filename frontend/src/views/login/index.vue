@@ -27,7 +27,7 @@
 
       <el-tooltip
         :disabled="isCapslock === false"
-        content="Caps lock is On"
+        :content="$t('ui.capsLock')"
         placement="right"
       >
         <el-form-item prop="pass">
@@ -72,6 +72,7 @@ export default {
 </script>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import router from "@/router";
 import LangSelect from "@/components/LangSelect/index.vue";
 import SvgIcon from "@/components/SvgIcon/index.vue";
@@ -82,6 +83,8 @@ import { useAccountStore } from "@/store/modules/account";
 // API依赖
 import { LocationQuery, LocationQueryValue, useRoute } from "vue-router";
 import { AccountLoginDto } from "@/api/account/types";
+
+const { t } = useI18n();
 
 const accountStore = useAccountStore();
 const route = useRoute();
@@ -112,32 +115,32 @@ const loginForm = ref<AccountLoginDto>({
   pass: "",
 });
 
-const loginRules = {
+const loginRules = computed(() => ({
   username: [
     {
       required: true,
-      message: "Required",
+      message: t("validation.required"),
       trigger: ["change", "blur"],
     },
     {
       pattern: /^[a-zA-Z0-9!@#$%^&*()_+-=]{6,32}$/,
-      message: "Username format is incorrect",
+      message: t("validation.username"),
       trigger: ["change", "blur"],
     },
   ],
   pass: [
     {
       required: true,
-      message: "Required",
+      message: t("validation.required"),
       trigger: ["change", "blur"],
     },
     {
       pattern: /^[a-zA-Z0-9!@#$%^&*()_+-=]{6,32}$/,
-      message: "Password format is incorrect",
+      message: t("validation.password"),
       trigger: ["change", "blur"],
     },
   ],
-};
+}));
 
 /**
  * 检查输入大小写状态

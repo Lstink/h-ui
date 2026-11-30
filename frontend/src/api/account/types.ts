@@ -4,6 +4,8 @@ export interface AccountPageDto extends BaseDto {
   remark?: string;
 }
 
+export const NO_ACCOUNT_EXPIRATION = -1;
+
 export interface AccountUpdateDto extends IdDto {
   username: string;
   pass?: string;
@@ -67,7 +69,7 @@ export interface AccountForm extends IdDto {
   pass?: string;
   conPass?: string;
   quota: number;
-  expireTime: number;
+  expireTime?: number;
   deviceNo: number;
   deleted: number;
   remark: string;

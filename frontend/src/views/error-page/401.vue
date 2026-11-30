@@ -24,25 +24,21 @@ function back() {
 
 <template>
   <div class="errPage-container">
-    <el-button class="pan-back-btn" @click="back">Back</el-button>
+    <el-button class="pan-back-btn" @click="back">{{
+      $t("ui.back")
+    }}</el-button>
     <el-row>
       <el-col :span="12">
-        <h1 class="text-jumbo text-ginormous">Oops!</h1>
-        <h2>You do not have permission to access this page</h2>
+        <h1 class="text-jumbo text-ginormous">{{ $t("ui.forbiddenTitle") }}</h1>
+        <h2>{{ $t("ui.forbiddenDescription") }}</h2>
         <ul class="list-unstyled">
-          <li>Or you can go:</li>
           <li class="link-type">
-            <router-link to="/">Back to Home</router-link>
+            <router-link to="/">{{ $t("ui.home") }}</router-link>
           </li>
         </ul>
       </el-col>
       <el-col :span="12">
-        <img
-          :src="errGif"
-          width="313"
-          height="428"
-          alt="Girl has dropped her ice cream."
-        />
+        <img :src="errGif" width="313" height="428" alt="" />
       </el-col>
     </el-row>
   </div>

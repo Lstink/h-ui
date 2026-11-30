@@ -146,6 +146,9 @@ func TestAccountSubscriptionCredentials(t *testing.T) {
 	if len(config.Proxies) != 1 || config.Proxies[0].Password != connectionPassword || subscription.Header().Get("Cache-Control") != "no-store" {
 		t.Fatal("subscription should provide only the node credential for connection and prevent caching")
 	}
+	if !strings.Contains(subscription.Header().Get("subscription-userinfo"), "expire=253370736000") {
+		t.Fatal("a dated account should publish its expiration in seconds")
+	}
 	for _, credential := range []string{connectionPassword, token} {
 		body, err := json.Marshal(map[string]string{"username": username, "pass": credential})
 		if err != nil {
@@ -205,6 +208,27 @@ func TestAccountSubscriptionCredentials(t *testing.T) {
 	if !bytes.Contains(metadata, []byte("remote.example")) || bytes.Contains(metadata, []byte("private-path")) || bytes.Contains(metadata, []byte("remote-connect-only")) {
 		t.Fatal("source list exposed credentials or omitted the hostname")
 	}
+	nodesPath := fmt.Sprintf("%s/account/%d/subscriptionNodes", base, *account.Id)
+	checkResult(request(http.MethodGet, nodesPath, "", token, "browser"), false)
+	nodesMetadata := checkResult(request(http.MethodGet, nodesPath, "", session.AccessToken, "browser"), true)
+	var overview service.SubscriptionNodeManagementView
+	if err := json.Unmarshal(nodesMetadata, &overview); err != nil {
+		t.Fatal(err)
+	}
+	if overview.LocalNode == nil || overview.LocalNode.Name != "hysteria2" || len(overview.Sources) != 1 ||
+		overview.Sources[0].Name != "B" || len(overview.Sources[0].Nodes) != 1 || overview.Sources[0].Nodes[0].Name != "Remote" {
+		t.Fatal("node management should separate the local node from the remote source and preserve the remote node name")
+	}
+	for _, credential := range []string{"private-path", "remote-connect-only", connectionPassword} {
+		if bytes.Contains(nodesMetadata, []byte(credential)) {
+			t.Fatal("node management disclosed a subscription or connection credential")
+		}
+	}
+	otherNodesPath := fmt.Sprintf("%s/account/%d/subscriptionNodes", base, *legacyAccount.Id)
+	var otherOverview service.SubscriptionNodeManagementView
+	if err := json.Unmarshal(checkResult(request(http.MethodGet, otherNodesPath, "", session.AccessToken, "browser"), true), &otherOverview); err != nil || len(otherOverview.Sources) != 0 {
+		t.Fatal("node management included a different account's subscription sources")
+	}
 	checkResult(request(http.MethodDelete, fmt.Sprintf("%s/account/%d/subscriptionSources/%d", base, *legacyAccount.Id, source.ID), "", session.AccessToken, "browser"), false)
 	merged := request(http.MethodGet, link, "", "", "v2rayN")
 	mergedURIs, err := base64.StdEncoding.DecodeString(merged.Body.String())
@@ -219,6 +243,36 @@ func TestAccountSubscriptionCredentials(t *testing.T) {
 		t.Fatal("the local-only subscription response contained the wrong nodes")
 	}
 	checkResult(request(http.MethodDelete, fmt.Sprintf("%s/%d", sourcesPath, source.ID), "", session.AccessToken, "browser"), true)
+
+	checkResult(request(http.MethodPost, base+"/account/saveAccount",
+		`{"username":"foreverUser","quota":-1,"expireTime":-1,"deviceNo":3,"deleted":0}`,
+		session.AccessToken, "browser"), true)
+	forever, err := dao.GetAccount("username = ?", "foreverUser")
+	if err != nil || *forever.ExpireTime != constant.NoAccountExpiration {
+		t.Fatalf("could not save a non-expiring account: %v", err)
+	}
+	foreverLink, err := service.Hysteria2SubscribeUrl(*forever.Id, "https:", "panel.example")
+	if err != nil {
+		t.Fatal(err)
+	}
+	foreverSubscription := request(http.MethodGet, foreverLink, "", "", "Clash")
+	userinfo := foreverSubscription.Header().Get("subscription-userinfo")
+	if !strings.Contains(userinfo, "total=-1") || strings.Contains(userinfo, "expire=") {
+		t.Fatal("a non-expiring subscription should publish its quota without an expiration")
+	}
+	now := time.Now().UnixMilli()
+	if _, err := dao.GetAccountForConnection(*forever.ConPass, now); err != nil {
+		t.Fatalf("a non-expiring account should be able to connect: %v", err)
+	}
+	kicked, err := dao.ListAccountsToKick([]string{*forever.Username, legacyUser}, now)
+	if err != nil || len(kicked) != 1 || *kicked[0].Username != legacyUser {
+		t.Fatalf("the kick job should retain the non-expiring account and kick the expired account: %v", err)
+	}
+	checkResult(request(http.MethodPost, base+"/account/updateAccount",
+		fmt.Sprintf(`{"id":%d,"expireTime":%d}`, *forever.Id, now), session.AccessToken, "browser"), true)
+	if _, err := dao.GetAccountForConnection(*forever.ConPass, now); err == nil {
+		t.Fatal("an account set to expire at the current time should be blocked")
+	}
 
 	if err = dao.UpdateAccount([]int64{1}, map[string]interface{}{"con_pass": "sysadmin.sysadmin"}); err != nil {
 		t.Fatal(err)

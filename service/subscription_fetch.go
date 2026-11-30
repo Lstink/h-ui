@@ -220,7 +220,6 @@ func parseSubscriptionNodes(body []byte) ([]bo.Hysteria2, error) {
 			return nil, errInvalidSourceNodes
 		}
 		node.Server = strings.Trim(strings.TrimSpace(node.Server), "[]")
-		node.Name = strings.TrimSpace(node.Name)
 		if !validNodeHost(node.Server) || !validNodePort(node.Port) || node.Password == "" ||
 			!validNodePorts(node.Ports) || (node.Sni != "" && !validNodeHost(node.Sni)) ||
 			(node.Obfs != "" && (node.Obfs != "salamander" || node.ObfsPassword == "")) ||

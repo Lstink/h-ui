@@ -184,3 +184,15 @@ func ListAccount(query interface{}, args ...interface{}) ([]entity.Account, erro
 	}
 	return accounts, nil
 }
+
+const activeExpiration = "(expire_time = ? OR expire_time > ?)"
+
+func GetAccountForConnection(password string, now int64) (entity.Account, error) {
+	return GetAccount("con_pass = ? AND deleted = 0 AND (quota < 0 OR quota > download + upload) AND "+activeExpiration+" AND ? > kick_util_time",
+		password, constant.NoAccountExpiration, now, now)
+}
+
+func ListAccountsToKick(usernames []string, now int64) ([]entity.Account, error) {
+	return ListAccount("username IN ? AND (deleted = 1 OR (quota > 0 AND quota < download + upload) OR NOT "+activeExpiration+" OR ? < kick_util_time)",
+		usernames, constant.NoAccountExpiration, now, now)
+}

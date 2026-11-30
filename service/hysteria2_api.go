@@ -87,7 +87,7 @@ func Hysteria2Auth(conPass string) (int64, string, error) {
 	}
 
 	now := time.Now().UnixMilli()
-	account, err := dao.GetAccount("con_pass = ? and deleted = 0 and (quota < 0 or quota > download + upload) and ? < expire_time and ? > kick_util_time", conPass, now, now)
+	account, err := dao.GetAccountForConnection(conPass, now)
 	if err != nil {
 		return 0, "", err
 	}
@@ -250,8 +250,10 @@ func hysteria2Subscribe(accountFilter, credential, clientType, host string, loca
 		if err != nil {
 			return "", "", err
 		}
-		userInfo := fmt.Sprintf("upload=%d; download=%d; total=%d; expire=%d",
-			*account.Upload, *account.Download, *account.Quota, *account.ExpireTime/1000)
+		userInfo := fmt.Sprintf("upload=%d; download=%d; total=%d", *account.Upload, *account.Download, *account.Quota)
+		if *account.ExpireTime != constant.NoAccountExpiration {
+			userInfo += fmt.Sprintf("; expire=%d", *account.ExpireTime/1000)
+		}
 		return userInfo, body, nil
 	case constant.V2rayN:
 		nodes := mergedSubscriptionNodes(localNode, *account.Id, localOnly)

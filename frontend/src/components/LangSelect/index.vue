@@ -4,18 +4,11 @@ import SvgIcon from "@/components/SvgIcon/index.vue";
 import { useAppStore } from "@/store/modules/app";
 
 const appStore = useAppStore();
-const { locale } = useI18n();
+const { t } = useI18n();
 
 function handleLanguageChange(lang: string) {
-  locale.value = lang;
   appStore.changeLanguage(lang);
-  if (lang == "en") {
-    ElMessage.success("Switch Language Successful!");
-  } else if (lang == "ru") {
-    ElMessage.success("Смена языка прошла успешно!");
-  } else {
-    ElMessage.success("切换语言成功！");
-  }
+  ElMessage.success(t("ui.languageChanged"));
 }
 </script>
 

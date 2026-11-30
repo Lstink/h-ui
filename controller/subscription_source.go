@@ -40,6 +40,19 @@ func ListSubscriptionSources(c *gin.Context) {
 	vo.Success(sources, c)
 }
 
+func GetSubscriptionNodeManagement(c *gin.Context) {
+	accountID, _, ok := subscriptionSourceIDs(c)
+	if !ok {
+		return
+	}
+	view, err := service.GetSubscriptionNodeManagement(accountID, c.Request.Host)
+	if err != nil {
+		vo.Fail(err.Error(), c)
+		return
+	}
+	vo.Success(view, c)
+}
+
 func SaveSubscriptionSource(c *gin.Context) {
 	accountID, sourceID, ok := subscriptionSourceIDs(c)
 	if !ok {

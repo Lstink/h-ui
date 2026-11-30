@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -120,6 +121,9 @@ func TestSubscriptionSourceLifecycle(t *testing.T) {
 	if err != nil || source.Status != sourceReady || source.Host != "b.example.com" || source.NodeCount != 1 {
 		t.Fatalf("source was not saved: %+v %v", source, err)
 	}
+	if len(source.Nodes) != 1 || source.Nodes[0].Name != upstreamNode.Name || source.Nodes[0].Server != upstreamNode.Server {
+		t.Fatal("the source should list the original node name and address")
+	}
 	if _, err := SaveSubscriptionSource(ctx, *a.Id, 0, "", "https://B.example.com:443/base/hui/sub/test-only-upstream-token", panelHost); err == nil {
 		t.Fatal("accepted duplicate source")
 	}
@@ -148,11 +152,11 @@ func TestSubscriptionSourceLifecycle(t *testing.T) {
 		}
 		if want == 2 {
 			node := config.Proxies[1]
-			if node.Password != password || node.Name != "备用 / B node" || node.Ports != upstreamNode.Ports || node.Sni != upstreamNode.Sni || node.ObfsPassword != upstreamNode.ObfsPassword || !node.SkipCertVerify {
+			if node.Password != password || node.Name != upstreamNode.Name || node.Ports != upstreamNode.Ports || node.Sni != upstreamNode.Sni || node.ObfsPassword != upstreamNode.ObfsPassword || !node.SkipCertVerify {
 				t.Fatal("remote Hysteria 2 parameters were not preserved")
 			}
 		}
-		if strings.Contains(body, "test-only-upstream-token") || strings.Contains(body, "rules:") {
+		if strings.Contains(body, "备用") || strings.Contains(body, "test-only-upstream-token") || strings.Contains(body, "rules:") {
 			t.Fatal("unrelated upstream configuration was published")
 		}
 	}
@@ -161,7 +165,7 @@ func TestSubscriptionSourceLifecycle(t *testing.T) {
 	assertNodes(otherToken, false, "")
 	_, body, err := Hysteria2Subscribe(token, constant.Shadowrocket, panelHost, false)
 	var shadowrocket bo.ClashConfig
-	if err != nil || yaml.Unmarshal([]byte(body), &shadowrocket) != nil || len(shadowrocket.Proxies) != 2 || shadowrocket.Proxies[1].Obfs != upstreamNode.ObfsPassword {
+	if err != nil || yaml.Unmarshal([]byte(body), &shadowrocket) != nil || len(shadowrocket.Proxies) != 2 || shadowrocket.Proxies[1].Name != upstreamNode.Name || shadowrocket.Proxies[1].Obfs != upstreamNode.ObfsPassword {
 		t.Fatal("Shadowrocket configuration did not contain the remote node")
 	}
 	_, body, err = Hysteria2Subscribe(token, constant.V2rayN, panelHost, false)
@@ -170,7 +174,7 @@ func TestSubscriptionSourceLifecycle(t *testing.T) {
 		t.Fatal("v2rayN subscription did not contain two URIs")
 	}
 	nodeURL, err := url.Parse(links[1])
-	if err != nil || nodeURL.User.Username() != upstreamNode.Password || !strings.Contains(links[1], "remote-first%2B") ||
+	if err != nil || nodeURL.Fragment != upstreamNode.Name || nodeURL.User.Username() != upstreamNode.Password || !strings.Contains(links[1], "remote-first%2B") ||
 		nodeURL.Query().Get("mport") != upstreamNode.Ports || nodeURL.Query().Get("obfs-password") != upstreamNode.ObfsPassword {
 		t.Fatal("v2rayN remote URI did not preserve the node parameters")
 	}
@@ -233,6 +237,26 @@ func TestSubscriptionSourceLifecycle(t *testing.T) {
 	}
 	if remaining, err := dao.ListSubscriptionSources(*a.Id); err != nil || len(remaining) != 0 {
 		t.Fatal("deleting the account left subscription sources behind")
+	}
+}
+
+func TestSubscriptionYAMLPreservesUniqueOriginalNames(t *testing.T) {
+	nodes := []bo.Hysteria2{{Name: "同名"}, {Name: "同名"}, {Name: "同名 (2)"}, {Name: "PROXY"}}
+	body, err := renderSubscriptionYAML(nodes, constant.Shadowrocket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var config bo.ClashConfig
+	if err := yaml.Unmarshal([]byte(body), &config); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"同名", "同名 (3)", "同名 (2)", "PROXY (2)"}
+	got := make([]string, 0, len(config.Proxies))
+	for _, node := range config.Proxies {
+		got = append(got, node.Name)
+	}
+	if !slices.Equal(got, want) || !slices.Equal(config.ProxyGroups[0].Proxies, want) || nodes[1].Name != "同名" {
+		t.Fatalf("unexpected proxy names or references: %v", got)
 	}
 }
 

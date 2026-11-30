@@ -2,7 +2,7 @@
   <div style="display: flex; align-items: center">
     <el-input-number
       v-model="capacity"
-      placeholder="Please enter a value"
+      :placeholder="$t('ui.enterValue')"
       :min="-1"
       :controls="false"
       :precision="0"
@@ -17,7 +17,7 @@
       <el-option
         v-for="item in units"
         :key="item"
-        :label="item"
+        :label="item === 'Bytes' ? $t('ui.bytes') : item"
         :value="item"
       />
     </el-select>

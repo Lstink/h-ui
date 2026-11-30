@@ -101,7 +101,15 @@
           :label="$t('account.role')"
           align="center"
           prop="role"
-        />
+        >
+          <template #default="{ row }">
+            {{
+              row.role === "admin"
+                ? $t("account.administrator")
+                : $t("account.regularUser")
+            }}
+          </template>
+        </el-table-column>
         <el-table-column
           key="quota"
           :label="$t('account.quota')"
@@ -175,7 +183,11 @@
           width="160"
         >
           <template #default="scope">
-            {{ timestampToDateTime(scope.row.expireTime) }}
+            {{
+              scope.row.expireTime === NO_ACCOUNT_EXPIRATION
+                ? $t("account.neverExpires")
+                : timestampToDateTime(scope.row.expireTime)
+            }}
           </template>
         </el-table-column>
         <el-table-column
@@ -235,7 +247,11 @@
             <el-button type="primary" link @click="handleSubscribe(scope.row)"
               >{{ $t("common.subscribe") }}
             </el-button>
-            <el-button type="primary" link @click="subscriptionAccount = scope.row">
+            <el-button
+              type="primary"
+              link
+              @click="subscriptionAccount = scope.row"
+            >
               {{ $t("subscriptionSources.title") }}
             </el-button>
             <el-button type="primary" link @click="handleNodeUrl(scope.row)"
@@ -245,7 +261,7 @@
               {{ $t("common.nodeQrCode") }}
             </el-button>
             <el-popconfirm
-              title="Are you sure to reset traffic?"
+              :title="$t('ui.resetTrafficConfirm')"
               @confirm="resetTraffic(scope.row)"
             >
               <template #reference>
@@ -295,7 +311,7 @@
     />
 
     <el-dialog
-      :title="dialog.title"
+      :title="$t(dataForm.id ? 'common.update' : 'common.add')"
       v-model="dialog.visible"
       width="620px"
       append-to-body
@@ -303,11 +319,8 @@
     >
       <el-form
         ref="dataFormRef"
-        :rules="
-          dialog.title === t('common.add')
-            ? dataFormAddRules
-            : dataFormUpdateRules
-        "
+        :rules="dataForm.id ? dataFormUpdateRules : dataFormAddRules"
+        :validate-on-rule-change="false"
         :model="dataForm"
         label-width="100px"
       >
@@ -346,13 +359,21 @@
           <el-input
             v-model="dataForm.conPass"
             :placeholder="
-              $t(dataForm.id ? 'account.keepConPass' : 'account.generateConPass')
+              $t(
+                dataForm.id ? 'account.keepConPass' : 'account.generateConPass'
+              )
             "
             maxlength="50"
             clearable
             type="password"
             show-password
-          />
+          >
+            <template #append>
+              <el-button @click="generateConnectionPassword">
+                {{ $t("common.generate") }}
+              </el-button>
+            </template>
+          </el-input>
         </el-form-item>
         <el-form-item :label="$t('account.quota')" prop="quota">
           <unit-select :setValue="setQuota" :valueTmp="quotaTmp" />
@@ -369,14 +390,22 @@
           />
         </el-form-item>
         <el-form-item :label="$t('account.expireTime')" prop="expireTime">
-          <el-date-picker
-            v-model="dataForm.expireTime"
-            type="datetime"
-            :placeholder="$t('account.expireTime')"
-            value-format="x"
-            :shortcuts="shortcuts"
-            clearable
-          />
+          <div class="flex flex-wrap items-center gap-3">
+            <el-checkbox
+              v-model="neverExpires"
+              @change="dataFormRef.clearValidate('expireTime')"
+            >
+              {{ $t("account.neverExpires") }}
+            </el-checkbox>
+            <el-date-picker
+              v-if="!neverExpires"
+              v-model="expirationDate"
+              type="datetime"
+              :placeholder="$t('account.expireTime')"
+              :shortcuts="shortcuts"
+              clearable
+            />
+          </div>
         </el-form-item>
         <el-form-item :label="$t('common.deleted')" prop="deleted">
           <el-radio-group v-model="dataForm.deleted">
@@ -427,7 +456,7 @@
     </el-dialog>
 
     <el-dialog
-      :title="qrCodeDialog.title"
+      :title="$t('common.nodeQrCode')"
       v-model="qrCodeDialog.visible"
       width="600px"
       append-to-body
@@ -463,6 +492,7 @@ import {
   AccountUpdateDto,
   AccountVo,
   KickAccountForm,
+  NO_ACCOUNT_EXPIRATION,
 } from "@/api/account/types";
 import {
   saveAccountApi,
@@ -515,123 +545,126 @@ const dataFormRef = ref(ElForm); // 用户表单
 const kickFormRef = ref(ElForm); // 下线表单
 const dataFormPassRef = ref(ElInput);
 const connectionPasswordPattern = /^[a-zA-Z0-9!@#$%^&*()_+=-]{6,32}$/;
+const neverExpires = ref(false);
+const expirationRules = computed(() => [
+  {
+    required: !neverExpires.value,
+    message: t("validation.required"),
+    trigger: "change",
+  },
+]);
 
-const dataFormAddRules = {
+const dataFormAddRules = computed(() => ({
   remark: [
     {
       min: 0,
       max: 32,
-      message: "Remark format is incorrect",
+      message: t("validation.remark"),
       trigger: ["change", "blur"],
     },
   ],
   username: [
     {
       required: true,
-      message: "Required",
+      message: t("validation.required"),
       trigger: ["change", "blur"],
     },
     {
       pattern: /^[a-zA-Z0-9!@#$%^&*()_+-=]{6,32}$/,
-      message: "Username format is incorrect",
+      message: t("validation.username"),
       trigger: ["change", "blur"],
     },
   ],
   conPass: [
     {
       pattern: connectionPasswordPattern,
-      message: "ConPass format is incorrect",
+      message: t("validation.connectionPassword"),
       trigger: ["change", "blur"],
     },
   ],
-  expireTime: [
-    {
-      required: true,
-      message: "Required",
-      trigger: ["change", "blur"],
-    },
-  ],
+  expireTime: expirationRules.value,
   deviceNo: [
     {
       required: true,
-      message: "Required",
+      message: t("validation.required"),
       trigger: ["change", "blur"],
     },
   ],
   deleted: [
     {
       required: true,
-      message: "Required",
+      message: t("validation.required"),
       trigger: ["change", "blur"],
     },
   ],
-};
+}));
 
-const dataFormUpdateRules = {
+const dataFormUpdateRules = computed(() => ({
+  expireTime: expirationRules.value,
   remark: [
     {
       min: 0,
       max: 32,
-      message: "Remark format is incorrect",
+      message: t("validation.remark"),
       trigger: ["change", "blur"],
     },
   ],
   username: [
     {
       pattern: /^[a-zA-Z0-9!@#$%^&*()_+-=]{6,32}$/,
-      message: "Username format is incorrect",
+      message: t("validation.username"),
       trigger: ["change", "blur"],
     },
   ],
   pass: [
     {
       pattern: /^[a-zA-Z0-9!@#$%^&*()_+-=]{6,32}$/,
-      message: "Pass format is incorrect",
+      message: t("validation.password"),
       trigger: ["change", "blur"],
     },
   ],
   conPass: [
     {
       pattern: connectionPasswordPattern,
-      message: "ConPass format is incorrect",
+      message: t("validation.connectionPassword"),
       trigger: ["change", "blur"],
     },
   ],
-};
+}));
 
-const shortcuts = [
+const shortcuts = computed(() => [
   {
-    text: "A week later",
+    text: t("ui.weekLater"),
     value: getWeekLater,
   },
   {
-    text: "A month later",
+    text: t("ui.monthLater"),
     value: getMonthLater,
   },
   {
-    text: "A year later",
+    text: t("ui.yearLater"),
     value: getYearLater,
   },
-];
+]);
 
-const shortcutsKick = [
+const shortcutsKick = computed(() => [
   {
-    text: "A hour later",
+    text: t("ui.hourLater"),
     value: getHourLater,
   },
   {
-    text: "A day later",
+    text: t("ui.dayLater"),
     value: getDayLater,
   },
   {
-    text: "A week later",
+    text: t("ui.weekLater"),
     value: getWeekLater,
   },
   {
-    text: "A month later",
+    text: t("ui.monthLater"),
     value: getMonthLater,
   },
-];
+]);
 
 const state = reactive({
   loading: true,
@@ -639,7 +672,7 @@ const state = reactive({
   records: [] as AccountVo[],
   dialog: {
     visible: false,
-  } as DialogType,
+  },
   dialogKick: {
     visible: false,
   } as DialogType,
@@ -662,9 +695,8 @@ const state = reactive({
   quotaTmp: 0,
   fileList: [] as UploadFile[],
   qrCodeDialog: {
-    title: "QR Code",
     visible: false,
-  } as DialogType,
+  },
   qrCodeSrc: "",
 });
 
@@ -683,7 +715,19 @@ const {
   qrCodeSrc,
 } = toRefs(state);
 
+const expirationDate = computed<Date | undefined>({
+  get: () =>
+    state.dataForm.expireTime === undefined
+      ? undefined
+      : new Date(state.dataForm.expireTime),
+  set: (value) => {
+    state.dataForm.expireTime =
+      value instanceof Date ? value.getTime() : undefined;
+  },
+});
+
 const resetDataForm = () => {
+  neverExpires.value = false;
   Object.assign(state.dataForm, {
     id: undefined,
     role: undefined,
@@ -722,10 +766,7 @@ const resetQuery = () => {
  * 保存
  **/
 const handleAdd = () => {
-  state.dialog = {
-    title: t("common.add"),
-    visible: true,
-  };
+  state.dialog.visible = true;
 };
 
 /**
@@ -734,16 +775,25 @@ const handleAdd = () => {
 const handleUpdate = async (row: { [key: string]: any }) => {
   const id = row.id;
   const { data } = await getAccountApi({ id: id });
-  Object.assign(state.dataForm, data, { pass: undefined, conPass: undefined });
+  neverExpires.value = data.expireTime === NO_ACCOUNT_EXPIRATION;
+  Object.assign(state.dataForm, data, {
+    pass: undefined,
+    conPass: undefined,
+    expireTime: neverExpires.value ? getMonthLater() : data.expireTime,
+  });
   quotaTmp.value = data.quota;
-  dialog.value = {
-    title: t("common.update"),
-    visible: true,
-  };
+  dialog.value.visible = true;
 };
 
 const setQuota = (newQuota: number) => {
   state.dataForm.quota = newQuota;
+};
+
+const generateConnectionPassword = () => {
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  state.dataForm.conPass = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
 };
 
 /**
@@ -751,9 +801,15 @@ const setQuota = (newQuota: number) => {
  */
 const submitForm = () => {
   dataFormRef.value.validate((valid: any) => {
-    if (valid) {
+    const expireTime = neverExpires.value
+      ? NO_ACCOUNT_EXPIRATION
+      : state.dataForm.expireTime;
+    if (valid && expireTime !== undefined) {
       const accountId = state.dataForm.id;
-      let accountUpdateDto: AccountUpdateDto = { ...state.dataForm };
+      const accountUpdateDto: AccountUpdateDto = {
+        ...state.dataForm,
+        expireTime,
+      };
       if (accountId) {
         updateAccountApi(accountUpdateDto).then(() => {
           ElMessage.success(t("common.success"));
@@ -794,10 +850,8 @@ const handleDelete = (row: { [key: string]: any }) => {
   const id = row.id;
   const username = row.username;
   ElMessageBox.confirm(
-    "Are you sure to delete the data item with the username「" +
-      username +
-      "」?",
-    "Warning",
+    t("ui.deleteAccountConfirm", { username }),
+    t("common.warning"),
     {
       confirmButtonText: t("common.confirm"),
       cancelButtonText: t("common.cancel"),
@@ -872,11 +926,11 @@ const handleImport = (params: UploadRequestOptions) => {
 
 const beforeImport = (file: UploadRawFile) => {
   if (!file.name.endsWith(".json")) {
-    ElMessage.error("file format not supported");
+    ElMessage.error(t("apiErrors.unsupportedFile"));
     return false;
   }
   if (file.size / 1024 / 1024 > 2) {
-    ElMessage.error("the file is too big, less than 2 MB");
+    ElMessage.error(t("validation.fileSize", { size: 2 }));
     return false;
   }
 };

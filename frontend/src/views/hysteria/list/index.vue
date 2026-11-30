@@ -139,7 +139,7 @@
               :content="$t('hysteria.config.remark')"
               placement="bottom"
             >
-              <el-form-item label="remark" prop="remark">
+              <el-form-item :label="$t('hysteria.config.remark')" prop="remark">
                 <el-input v-model="configForm.remark" clearable />
               </el-form-item>
             </el-tooltip>
@@ -147,7 +147,7 @@
               :content="$t('hysteria.config.portHopping')"
               placement="bottom"
             >
-              <el-form-item label="portHopping" prop="portHopping">
+              <el-form-item :label="$t('ui.portHopping')" prop="portHopping">
                 <el-input v-model="configForm.portHopping" clearable />
               </el-form-item>
             </el-tooltip>
@@ -155,7 +155,7 @@
               :content="$t('hysteria.config.nodeHost')"
               placement="bottom"
             >
-              <el-form-item label="nodeHost" prop="nodeHost">
+              <el-form-item :label="$t('ui.nodeHost')" prop="nodeHost">
                 <el-input v-model="configForm.nodeHost" clearable />
               </el-form-item>
             </el-tooltip>
@@ -163,7 +163,7 @@
               :content="$t('hysteria.config.clientSni')"
               placement="bottom"
             >
-              <el-form-item label="clientSni" prop="clientSni">
+              <el-form-item :label="$t('ui.clientSni')" prop="clientSni">
                 <el-input v-model="configForm.clientSni" clearable />
               </el-form-item>
             </el-tooltip>
@@ -171,7 +171,7 @@
               :content="$t('hysteria.config.insecure')"
               placement="bottom"
             >
-              <el-form-item label="insecure" prop="insecure">
+              <el-form-item :label="$t('ui.skipCertVerify')" prop="insecure">
                 <el-switch
                   v-model="configForm.insecure"
                   active-value="1"
@@ -183,7 +183,10 @@
               :content="$t('hysteria.config.clashExtension')"
               placement="bottom"
             >
-              <el-form-item label="clashExtension" prop="clashExtension">
+              <el-form-item
+                :label="$t('ui.clashExtension')"
+                prop="clashExtension"
+              >
                 <el-input
                   v-model="configForm.clashExtension"
                   type="textarea"
@@ -198,7 +201,7 @@
               :content="$t('hysteria.config.listen')"
               placement="bottom"
             >
-              <el-form-item label="listen" prop="listen">
+              <el-form-item :label="$t('hysteria.listen')" prop="listen">
                 <el-input v-model="dataForm.listen" clearable />
               </el-form-item>
             </el-tooltip>
@@ -208,7 +211,10 @@
               :content="$t('hysteria.config.tlsType')"
               placement="bottom"
             >
-              <el-form-item label="tls.type" prop="tls.type">
+              <el-form-item
+                :label="$t('hysteria.config.tlsType')"
+                prop="tls.type"
+              >
                 <el-select v-model="tlsType" style="width: 100%">
                   <el-option
                     v-for="item in tlsTypes"
@@ -1275,22 +1281,22 @@ const hysteria2ConfigInsecure = "HYSTERIA2_CONFIG_INSECURE";
 const clashExtension = "CLASH_EXTENSION";
 const dataFormRef = ref(ElForm);
 
-const dataFormRules = {
+const dataFormRules = computed(() => ({
   listen: [
     {
       required: true,
-      message: "Required",
+      message: t("validation.required"),
       trigger: ["change", "blur"],
     },
   ],
   "trafficStats.listen": [
     {
       required: true,
-      message: "Required",
+      message: t("validation.required"),
       trigger: ["change", "blur"],
     },
   ],
-};
+}));
 
 const tlsTypes = ref<string[]>(["tls", "acme"]);
 const congestionTypes = ref<string[]>(["bbr", "reno"]);
@@ -1461,11 +1467,11 @@ const handleImport = (params: UploadRequestOptions) => {
 
 const beforeImport = (file: UploadRawFile) => {
   if (!file.name.endsWith(".yaml")) {
-    ElMessage.error("file format not supported");
+    ElMessage.error(t("apiErrors.unsupportedFile"));
     return false;
   }
   if (file.size / 1024 / 1024 > 2) {
-    ElMessage.error("the file is too big, less than 2 MB");
+    ElMessage.error(t("validation.fileSize", { size: 2 }));
     return false;
   }
 };
@@ -1765,7 +1771,7 @@ const closeTabPane = (tabPaneName: string) => {
     tabPaneName === "tls" ||
     tabPaneName === "http"
   ) {
-    ElMessage.error("This tab is required");
+    ElMessage.error(t("validation.tabRequired"));
     return;
   }
   if (tabPaneName === "ech") {
@@ -1833,7 +1839,7 @@ const setHysteria2Monitor = async () => {
 
 const handleHysteria2ChangeVersion = async () => {
   if (!state.hysteria2Version) {
-    ElMessage.error("version number is required");
+    ElMessage.error(t("validation.versionRequired"));
     return;
   }
   ElMessage.info(t("common.wait"));
@@ -1851,10 +1857,10 @@ const uploadCertFile = async (params: UploadRequestOptions) => {
       !params.file.name.endsWith(".crt") &&
       !params.file.name.endsWith(".key")
     ) {
-      ElMessage.error("file format not supported");
+      ElMessage.error(t("apiErrors.unsupportedFile"));
     }
     if (params.file.size > 1024 * 1024) {
-      ElMessage.error("the file is too big");
+      ElMessage.error(t("validation.fileSize", { size: 1 }));
     }
     let formData = new FormData();
     formData.append("file", params.file);

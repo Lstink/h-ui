@@ -1,3 +1,5 @@
+import i18n from "@/lang";
+
 /**
  * 将时间戳转换为格式化日期时间字符串（YYYY-MM-DD HH:mm:ss）
  * @param timestamp 时间戳
@@ -35,16 +37,16 @@ export const calculateTimeDifference = (timestamp: number): string => {
   const parts: string[] = [];
 
   if (days > 0) {
-    parts.push(`${days}天`);
+    parts.push(i18n.global.t("ui.dayDuration", { count: days }));
   }
   if (remainingHours > 0) {
-    parts.push(`${remainingHours}小时`);
+    parts.push(i18n.global.t("ui.hourDuration", { count: remainingHours }));
   }
   if (remainingMinutes > 0) {
-    parts.push(`${remainingMinutes}分钟`);
+    parts.push(i18n.global.t("ui.minuteDuration", { count: remainingMinutes }));
   }
   if (remainingSeconds > 0) {
-    parts.push(`${remainingSeconds}秒`);
+    parts.push(i18n.global.t("ui.secondDuration", { count: remainingSeconds }));
   }
 
   return parts.join(" ");

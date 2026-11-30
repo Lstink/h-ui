@@ -1,3 +1,5 @@
+import i18n from "@/lang";
+
 /**
  * 格式化字节大小
  * @param bytes 字节数
@@ -7,16 +9,26 @@
 export const formatBytes = (bytes: number, decimals = 2): string => {
   // 检查是否为特殊值
   if (bytes === -1) {
-    return "Unlimited";
+    return i18n.global.t("account.unlimited");
   }
   if (bytes === 0) {
-    return "0 Bytes";
+    return `0 ${i18n.global.t("ui.bytes")}`;
   }
 
   // 计算单位和大小
   const k = 1024;
   const dm = decimals < 0 ? 0 : decimals;
-  const sizes = ["Bytes", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
+  const sizes = [
+    i18n.global.t("ui.bytes"),
+    "KB",
+    "MB",
+    "GB",
+    "TB",
+    "PB",
+    "EB",
+    "ZB",
+    "YB",
+  ];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
 
   // 返回格式化后的字符串

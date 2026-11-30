@@ -4,10 +4,12 @@ import { useRoute, useRouter } from "vue-router";
 import { useAppStore } from "@/store/modules/app";
 import { useTagsViewStore } from "@/store/modules/tagsView";
 import { useAccountStore } from "@/store/modules/account";
+import { useI18n } from "vue-i18n";
 
 const appStore = useAppStore();
 const tagsViewStore = useTagsViewStore();
 const accountStore = useAccountStore();
+const { t } = useI18n();
 
 const route = useRoute();
 const router = useRouter();
@@ -30,9 +32,9 @@ const { isFullscreen, toggle } = useFullscreen();
  * 注销
  */
 function logout() {
-  ElMessageBox.confirm("确定注销并退出系统吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
+  ElMessageBox.confirm(t("ui.logoutConfirm"), t("common.warning"), {
+    confirmButtonText: t("common.confirm"),
+    cancelButtonText: t("common.cancel"),
     type: "warning",
   }).then(() => {
     accountStore
@@ -70,7 +72,11 @@ function logout() {
           />
         </div>
         <!-- 布局大小 -->
-        <el-tooltip content="布局大小" effect="dark" placement="bottom">
+        <el-tooltip
+          :content="$t('ui.layoutSize')"
+          effect="dark"
+          placement="bottom"
+        >
           <size-select class="setting-item" />
         </el-tooltip>
         <!--语言选择-->

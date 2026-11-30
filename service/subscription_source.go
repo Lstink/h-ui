@@ -28,12 +28,25 @@ const (
 )
 
 type SubscriptionSourceView struct {
-	ID            int64  `json:"id"`
-	Name          string `json:"name"`
-	Host          string `json:"host"`
-	Status        string `json:"status"`
-	NodeCount     int    `json:"nodeCount"`
-	LastSuccessAt int64  `json:"lastSuccessAt"`
+	ID            int64                  `json:"id"`
+	Name          string                 `json:"name"`
+	Host          string                 `json:"host"`
+	Status        string                 `json:"status"`
+	NodeCount     int                    `json:"nodeCount"`
+	LastSuccessAt int64                  `json:"lastSuccessAt"`
+	Nodes         []SubscriptionNodeView `json:"nodes"`
+}
+
+type SubscriptionNodeView struct {
+	Name   string `json:"name"`
+	Server string `json:"server"`
+	Port   string `json:"port"`
+	Ports  string `json:"ports,omitempty"`
+}
+
+type SubscriptionNodeManagementView struct {
+	LocalNode *SubscriptionNodeView    `json:"localNode"`
+	Sources   []SubscriptionSourceView `json:"sources"`
 }
 
 var subscriptionRefreshJob sync.Mutex
@@ -52,6 +65,21 @@ func ListSubscriptionSources(accountID int64) ([]SubscriptionSourceView, error) 
 		views = append(views, subscriptionSourceView(source, now))
 	}
 	return views, nil
+}
+
+func GetSubscriptionNodeManagement(accountID int64, panelHost string) (SubscriptionNodeManagementView, error) {
+	sources, err := ListSubscriptionSources(accountID)
+	if err != nil {
+		return SubscriptionNodeManagementView{}, err
+	}
+	view := SubscriptionNodeManagementView{Sources: sources}
+	if config, err := GetHysteria2Config(); err == nil {
+		if node, err := localSubscriptionNode(config, "", panelHost); err == nil {
+			local := subscriptionNodeView(node)
+			view.LocalNode = &local
+		}
+	}
+	return view, nil
 }
 
 func SaveSubscriptionSource(ctx context.Context, accountID, sourceID int64, name, rawURL, panelHost string) (SubscriptionSourceView, error) {
@@ -196,9 +224,13 @@ func usableSubscriptionNodes(source entity.SubscriptionSource, now time.Time) []
 }
 
 func subscriptionSourceView(source entity.SubscriptionSource, now time.Time) SubscriptionSourceView {
+	nodes := usableSubscriptionNodes(source, now)
 	view := SubscriptionSourceView{
 		ID: source.ID, Name: source.Name, Status: source.Status, LastSuccessAt: source.LastSuccessAt,
-		NodeCount: len(usableSubscriptionNodes(source, now)),
+		NodeCount: len(nodes), Nodes: make([]SubscriptionNodeView, 0, len(nodes)),
+	}
+	for _, node := range nodes {
+		view.Nodes = append(view.Nodes, subscriptionNodeView(node))
 	}
 	if link, err := url.Parse(source.URL); err == nil {
 		view.Host = link.Host
@@ -207,6 +239,10 @@ func subscriptionSourceView(source entity.SubscriptionSource, now time.Time) Sub
 		view.Status = sourceUnavailable
 	}
 	return view
+}
+
+func subscriptionNodeView(node bo.Hysteria2) SubscriptionNodeView {
+	return SubscriptionNodeView{Name: subscriptionNodeName(node), Server: node.Server, Port: node.Port, Ports: node.Ports}
 }
 
 func RefreshDueSubscriptionSources() {

@@ -14,7 +14,7 @@
     <el-button @click="handleAdd">+</el-button>
 
     <el-dialog
-      :title="dialog.title"
+      :title="$t('hysteria.addOutbound')"
       v-model="dialog.visible"
       width="600px"
       append-to-body
@@ -25,7 +25,7 @@
           :content="$t('hysteria.config.outbounds.name')"
           placement="bottom"
         >
-          <el-form-item label="name" prop="name">
+          <el-form-item :label="$t('ui.outboundName')" prop="name">
             <el-input v-model="dataForm.name" clearable />
           </el-form-item>
         </el-tooltip>
@@ -33,7 +33,7 @@
           :content="$t('hysteria.config.outbounds.type')"
           placement="bottom"
         >
-          <el-form-item label="type" prop="type">
+          <el-form-item :label="$t('ui.outboundType')" prop="type">
             <el-select v-model="dataForm.type" style="width: 100%">
               <el-option
                 v-for="item in outboundTypes"
@@ -149,7 +149,7 @@
     </el-dialog>
 
     <el-dialog
-      :title="outboundInfoDialog.title"
+      :title="$t('ui.outboundDetails')"
       v-model="outboundInfoDialog.visible"
       width="600px"
       append-to-body
@@ -160,7 +160,7 @@
           :content="$t('hysteria.config.outbounds.name')"
           placement="bottom"
         >
-          <el-form-item label="name" prop="name">
+          <el-form-item :label="$t('ui.outboundName')" prop="name">
             <el-tag>{{ outboundInfo.name }}</el-tag>
           </el-form-item>
         </el-tooltip>
@@ -168,7 +168,7 @@
           :content="$t('hysteria.config.outbounds.type')"
           placement="bottom"
         >
-          <el-form-item label="type" prop="type">
+          <el-form-item :label="$t('ui.outboundType')" prop="type">
             <el-tag>{{ outboundInfo.type }}</el-tag>
           </el-form-item>
         </el-tooltip>
@@ -283,6 +283,9 @@ import {
 } from "@/api/config/types";
 import { PropType } from "vue";
 import { deepCopy } from "@/utils/copy";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 const props = defineProps({
   outbounds: {
@@ -308,11 +311,9 @@ const state = reactive({
     ...defaultHysteria2ServerConfigOutbound,
   } as Hysteria2ServerConfigOutbound,
   dialog: {
-    title: "Add Outbound",
     visible: false,
   } as DialogType,
   outboundInfoDialog: {
-    title: "Outbound Info",
     visible: false,
   },
   outboundInfo: {} as Hysteria2ServerConfigOutbound,
@@ -344,7 +345,7 @@ const submitForm = () => {
   dataFormRef.value.validate((valid: any) => {
     if (valid) {
       if (outbounds.value.some((item) => item.name === state.dataForm.name)) {
-        ElMessage.error("name cannot be repeated");
+        ElMessage.error(t("validation.duplicateOutbound"));
         return;
       }
       if (state.dataForm.type === "socks5") {

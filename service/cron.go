@@ -120,7 +120,7 @@ func kickAccount(apiPort int64, jwtSecret string) {
 			go func(usernameList []string) {
 				defer wg.Done()
 				now := time.Now().UnixMilli()
-				accounts, err := dao.ListAccount("username in ? and (deleted = 1 or (quota > 0 and quota < download + upload)) or ? > expire_time or ? < kick_util_time", usernameList, now, now)
+				accounts, err := dao.ListAccountsToKick(usernameList, now)
 				if err != nil {
 					return
 				}

@@ -8,7 +8,7 @@
               <span class="text-[var(--el-text-color-secondary)]">
                 {{ $t("monitor.huiVersion") }}
               </span>
-              <el-tag type="success">version</el-tag>
+              <el-tag type="success">{{ $t("ui.version") }}</el-tag>
             </div>
           </template>
           <div class="flex items-center justify-between mt-5">
@@ -84,7 +84,7 @@
               <span class="text-[var(--el-text-color-secondary)]">
                 {{ $t("monitor.hysteria2Version") }}
               </span>
-              <el-tag type="success">version</el-tag>
+              <el-tag type="success">{{ $t("ui.version") }}</el-tag>
             </div>
           </template>
           <div class="flex items-center justify-between mt-5">
@@ -101,7 +101,7 @@
               <span class="text-[var(--el-text-color-secondary)]">
                 {{ $t("monitor.hysteria2Running") }}
               </span>
-              <el-tag type="success">running</el-tag>
+              <el-tag type="success">{{ $t("ui.status") }}</el-tag>
             </div>
           </template>
           <div class="flex items-center justify-between mt-5">
@@ -133,7 +133,7 @@
               <span class="text-[var(--el-text-color-secondary)]">
                 {{ $t("monitor.hysteria2UserTotal") }}
               </span>
-              <el-tag type="success">account</el-tag>
+              <el-tag type="success">{{ $t("ui.accounts") }}</el-tag>
             </div>
           </template>
           <div class="flex items-center justify-between mt-5">
@@ -150,7 +150,7 @@
               <span class="text-[var(--el-text-color-secondary)]">
                 {{ $t("monitor.hysteria2DeviceTotal") }}
               </span>
-              <el-tag type="success">device</el-tag>
+              <el-tag type="success">{{ $t("ui.devices") }}</el-tag>
             </div>
           </template>
           <div class="flex items-center justify-between mt-5">

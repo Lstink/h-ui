@@ -14,7 +14,7 @@
     <el-button @click="handleAdd">+</el-button>
 
     <el-dialog
-      :title="dialog.title"
+      :title="$t('common.add')"
       v-model="dialog.visible"
       width="600px"
       append-to-body
@@ -26,10 +26,10 @@
         label-position="top"
         :model="dataForm"
       >
-        <el-form-item label="key" prop="key">
+        <el-form-item :label="$t('ui.key')" prop="key">
           <el-input v-model="dataForm.key" clearable />
         </el-form-item>
-        <el-form-item label="value" prop="value">
+        <el-form-item :label="$t('ui.value')" prop="value">
           <el-input v-model="dataForm.value" clearable />
         </el-form-item>
       </el-form>
@@ -44,17 +44,17 @@
     </el-dialog>
 
     <el-dialog
-      :title="infoDialog.title"
+      :title="$t('ui.details')"
       v-model="infoDialog.visible"
       width="600px"
       append-to-body
       @close="infoDialog.visible = false"
     >
       <el-form label-position="top">
-        <el-form-item label="key" prop="key">
+        <el-form-item :label="$t('ui.key')" prop="key">
           <el-tag>{{ dataInfo.key }}</el-tag>
         </el-form-item>
-        <el-form-item label="value" prop="value">
+        <el-form-item :label="$t('ui.value')" prop="value">
           <el-tag>{{ dataInfo.value }}</el-tag>
         </el-form-item>
       </el-form>
@@ -76,12 +76,15 @@ export default {
 </script>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { PropType } from "vue";
 
 interface Form {
   key: string;
   value: string;
 }
+
+const { t } = useI18n();
 
 const props = defineProps({
   mapObject: {
@@ -99,22 +102,22 @@ const mapObject = useVModel(props, "mapObject", emit);
 
 const dataFormRef = ref(ElForm);
 
-const dataFormRules = {
+const dataFormRules = computed(() => ({
   key: [
     {
       required: true,
-      message: "Required",
+      message: t("validation.required"),
       trigger: ["change", "blur"],
     },
   ],
   value: [
     {
       required: true,
-      message: "Required",
+      message: t("validation.required"),
       trigger: ["change", "blur"],
     },
   ],
-};
+}));
 
 const state = reactive({
   dataForm: {
@@ -122,11 +125,9 @@ const state = reactive({
     value: "",
   } as Form,
   dialog: {
-    title: "Add",
     visible: false,
   } as DialogType,
   infoDialog: {
-    title: "Info",
     visible: false,
   },
   dataInfo: {
@@ -157,7 +158,7 @@ const submitForm = () => {
   dataFormRef.value.validate((valid: any) => {
     if (valid) {
       if (mapObject.value[state.dataForm.key]) {
-        ElMessage.error("key cannot be repeated");
+        ElMessage.error(t("validation.duplicateKey"));
         return;
       }
       mapObject.value[state.dataForm.key] = state.dataForm.value;

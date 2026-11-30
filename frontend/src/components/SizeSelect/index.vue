@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { useAppStore } from "@/store/modules/app";
+import { useI18n } from "vue-i18n";
 
 const appStore = useAppStore();
+const { t } = useI18n();
 
-const sizeOptions = ref([
-  { label: "默认", value: "default" },
-  { label: "大型", value: "large" },
-  { label: "小型", value: "small" },
-]);
+const sizeOptions = [
+  { label: "ui.sizeDefault", value: "default" },
+  { label: "ui.sizeLarge", value: "large" },
+  { label: "ui.sizeSmall", value: "small" },
+];
 
 function handleSizeChange(size: string) {
   appStore.changeSize(size);
-  ElMessage.success("切换布局大小成功");
+  ElMessage.success(t("ui.layoutChanged"));
 }
 </script>
 
@@ -28,7 +30,7 @@ function handleSizeChange(size: string) {
           :disabled="appStore.size == item.value"
           :command="item.value"
         >
-          {{ item.label }}
+          {{ $t(item.label) }}
         </el-dropdown-item>
       </el-dropdown-menu>
     </template>

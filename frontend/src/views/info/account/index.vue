@@ -50,7 +50,7 @@
                 {{ $t("account.quota") }}
               </span>
               <el-tag type="success"
-                >{{ formatStorageUnit(account.quota) }}
+                >{{ displayStorageUnit(account.quota) }}
               </el-tag>
             </div>
           </template>
@@ -70,7 +70,7 @@
                 {{ $t("account.download") }}
               </span>
               <el-tag type="success"
-                >{{ formatStorageUnit(account.download) }}
+                >{{ displayStorageUnit(account.download) }}
               </el-tag>
             </div>
           </template>
@@ -90,7 +90,7 @@
                 {{ $t("account.upload") }}
               </span>
               <el-tag type="success"
-                >{{ formatStorageUnit(account.upload) }}
+                >{{ displayStorageUnit(account.upload) }}
               </el-tag>
             </div>
           </template>
@@ -114,7 +114,13 @@
           </template>
           <div class="flex items-center justify-between mt-5">
             <div class="text-lg text-right">
-              {{ timestampToDateTime(account.expireTime) }}
+              {{
+                account.expireTime === NO_ACCOUNT_EXPIRATION
+                  ? $t("account.neverExpires")
+                  : account.expireTime != null
+                  ? timestampToDateTime(account.expireTime)
+                  : "-"
+              }}
             </div>
             <svg-icon icon-class="expire-time" size="2em" />
           </div>
@@ -123,7 +129,7 @@
     </el-row>
 
     <el-dialog
-      :title="qrCodeDialog.title"
+      :title="$t('ui.qrCode')"
       v-model="qrCodeDialog.visible"
       width="600px"
       append-to-body
@@ -154,7 +160,7 @@ export default {
 
 <script setup lang="ts">
 import { getAccountApi, verifyDefaultPassApi } from "@/api/account";
-import { AccountVo } from "@/api/account/types";
+import { AccountVo, NO_ACCOUNT_EXPIRATION } from "@/api/account/types";
 import { useAccountStore } from "@/store/modules/account";
 import { timestampToDateTime } from "@/utils/time";
 import { formatBytes, formatStorageUnit } from "@/utils/byte";
@@ -169,6 +175,11 @@ import copy from "copy-to-clipboard";
 
 const { t } = useI18n();
 const accountStore = useAccountStore();
+
+const displayStorageUnit = (value: number) => {
+  const unit = formatStorageUnit(value);
+  return unit === "Bytes" ? t("ui.bytes") : unit;
+};
 
 const date: Date = new Date();
 
@@ -185,15 +196,14 @@ const greetings = computed(() => {
   } else if (hours >= 0 && hours < 6) {
     return t("info.greeting5");
   }
-  return "Hello H UI";
+  return t("login.title");
 });
 
 const state = reactive({
   account: {} as AccountVo,
   qrCodeDialog: {
-    title: "QR Code",
     visible: false,
-  } as DialogType,
+  },
   qrCodeSrc: "",
 });
 

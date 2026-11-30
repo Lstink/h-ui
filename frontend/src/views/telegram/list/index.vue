@@ -140,15 +140,15 @@ const telegramChatId = "TELEGRAM_CHAT_ID";
 const telegramLoginJobEnable = "TELEGRAM_LOGIN_JOB_ENABLE";
 const telegramLoginJobText = "TELEGRAM_LOGIN_JOB_TEXT";
 
-const dataFormRules = {
+const dataFormRules = computed(() => ({
   telegramToken: [
     {
       required: true,
-      message: "Required",
+      message: t("validation.required"),
       trigger: ["change", "blur"],
     },
   ],
-};
+}));
 
 const state = reactive({
   dataForm: {
@@ -170,7 +170,7 @@ const submitForm = () => {
         state.dataForm.telegramEnable === "1"
       ) {
         if (!state.dataForm.telegramToken) {
-          ElMessage.error("token required");
+          ElMessage.error(t("apiErrors.telegramTokenMissing"));
           return;
         }
       }
@@ -180,7 +180,7 @@ const submitForm = () => {
         state.dataForm.telegramLoginJobEnable === "1"
       ) {
         if (!state.dataForm.telegramLoginJobText) {
-          ElMessage.error("text required");
+          ElMessage.error(t("validation.telegramTextRequired"));
           return;
         }
       }

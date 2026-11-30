@@ -1,5 +1,7 @@
 package constant
 
+const NoAccountExpiration int64 = -1
+
 const (
 	LogDir        = "logs/"
 	SqliteDBDir   = "data/"

@@ -51,8 +51,8 @@ onMounted(() => {
 
 <template>
   <div class="settings-container">
-    <h3 class="text-base font-bold">项目配置</h3>
-    <el-divider>主题</el-divider>
+    <h3 class="text-base font-bold">{{ $t("ui.panelSettings") }}</h3>
+    <el-divider>{{ $t("ui.theme") }}</el-divider>
 
     <div class="flex justify-center" @click.stop>
       <el-switch
@@ -66,23 +66,23 @@ onMounted(() => {
       />
     </div>
 
-    <el-divider>界面设置</el-divider>
+    <el-divider>{{ $t("ui.layoutSettings") }}</el-divider>
     <div class="py-[8px] flex justify-between">
-      <span class="text-xs">开启 Tags-View</span>
+      <span class="text-xs">{{ $t("ui.showNavigationTabs") }}</span>
       <el-switch v-model="settingsStore.tagsView" />
     </div>
 
     <div class="py-[8px] flex justify-between">
-      <span class="text-xs">固定 Header</span>
+      <span class="text-xs">{{ $t("ui.fixedHeader") }}</span>
       <el-switch v-model="settingsStore.fixedHeader" />
     </div>
 
     <div class="py-[8px] flex justify-between">
-      <span class="text-xs">侧边栏 Logo</span>
+      <span class="text-xs">{{ $t("ui.sidebarLogo") }}</span>
       <el-switch v-model="settingsStore.sidebarLogo" />
     </div>
 
-    <el-divider>主题颜色</el-divider>
+    <el-divider>{{ $t("ui.themeColor") }}</el-divider>
 
     <ul class="w-full space-x-2 flex justify-center py-2">
       <li

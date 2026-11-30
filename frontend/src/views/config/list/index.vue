@@ -229,23 +229,23 @@ const cronResetTraffic = [
   { key: t("config.resetTrafficWeek"), value: "@weekly" },
 ];
 
-const dataFormRules = {
+const dataFormRules = computed(() => ({
   huiWebPort: [
     {
       required: true,
-      message: "Required",
+      message: t("validation.required"),
       trigger: ["change", "blur"],
     },
     {
       pattern: /^\d+$/,
-      message: "field must be a integer",
+      message: t("validation.integer"),
       trigger: ["change", "blur"],
     },
   ],
   huiWebContext: [
     {
       required: true,
-      message: "Required",
+      message: t("validation.required"),
       trigger: ["change", "blur"],
     },
     {
@@ -258,16 +258,16 @@ const dataFormRules = {
   hysteria2TrafficTime: [
     {
       required: true,
-      message: "Required",
+      message: t("validation.required"),
       trigger: ["change", "blur"],
     },
     {
       pattern: /^\d+(\.\d)?$/,
-      message: "field must be a number with up to one decimal place",
+      message: t("validation.decimal"),
       trigger: ["change", "blur"],
     },
   ],
-};
+}));
 
 const state = reactive({
   dataForm: {
@@ -292,7 +292,7 @@ const submitForm = () => {
     if (valid) {
       if (state.huiHttps) {
         if (!state.dataForm.huiCrtPath || !state.dataForm.huiKeyPath) {
-          ElMessage.error("crt and key required");
+          ElMessage.error(t("validation.certPairRequired"));
           return;
         }
       }
@@ -386,11 +386,11 @@ const handleImport = async (params: UploadRequestOptions) => {
 };
 const beforeImport = (file: UploadRawFile) => {
   if (!file.name.endsWith(".json")) {
-    ElMessage.error("file format not supported");
+    ElMessage.error(t("apiErrors.unsupportedFile"));
     return false;
   }
   if (file.size / 1024 / 1024 > 2) {
-    ElMessage.error("the file is too big, less than 2 MB");
+    ElMessage.error(t("validation.fileSize", { size: 2 }));
     return false;
   }
 };
@@ -433,10 +433,10 @@ const uploadCertFile = async (params: UploadRequestOptions) => {
       !params.file.name.endsWith(".crt") &&
       !params.file.name.endsWith(".key")
     ) {
-      ElMessage.error("file format not supported");
+      ElMessage.error(t("apiErrors.unsupportedFile"));
     }
     if (params.file.size > 1024 * 1024) {
-      ElMessage.error("the file is too big");
+      ElMessage.error(t("validation.fileSize", { size: 1 }));
     }
     let formData = new FormData();
     formData.append("file", params.file);
@@ -453,7 +453,7 @@ const uploadCertFile = async (params: UploadRequestOptions) => {
 
 const handleRestartServer = async () => {
   try {
-    ElMessageBox.confirm("Are you sure to restart panel?", "Warning", {
+    ElMessageBox.confirm(t("ui.restartConfirm"), t("common.warning"), {
       confirmButtonText: t("common.confirm"),
       cancelButtonText: t("common.cancel"),
       type: "warning",

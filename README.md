@@ -165,7 +165,7 @@ version of h-ui, and import the data into the management background after the de
 
 ## Merge Subscription Nodes
 
-Open **Subscription nodes** for an account, then add the public HTTPS subscription URL from another h-ui panel. Once it syncs, refreshing the original subscription lists both nodes. The remote panel manages its node's usage and expiry.
+Open **Node management** for an account, then add the public HTTPS subscription URL from another h-ui panel. The panel groups nodes by subscription source. Refreshing the original subscription shows both nodes under their original names. Clash-compatible exports add numeric suffixes to resolve name collisions. The remote panel manages its node's usage and expiry.
 
 Subscription sources are stored in SQLite. Back up and restore the data directory to preserve them when moving the panel.
 
