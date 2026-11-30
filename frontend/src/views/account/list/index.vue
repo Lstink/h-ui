@@ -1,6 +1,5 @@
 <template>
   <div class="app-container">
-    <github-corner class="github-corner" />
     <div class="search">
       <el-form ref="queryFormRef" :model="queryParams" :inline="true">
         <el-form-item :label="$t('account.remark')" prop="remark">
@@ -974,13 +973,3 @@ onMounted(() => {
   }
 });
 </script>
-
-<style lang="scss" scoped>
-.github-corner {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 1;
-  border: 0;
-}
-</style>
