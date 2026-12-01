@@ -26,11 +26,14 @@
           v-if="editing"
           class="source-form"
           label-position="top"
+          autocomplete="off"
           @submit.prevent="save"
         >
           <el-form-item :label="$t('subscriptionSources.name')">
             <el-input
               v-model="draft.name"
+              name="subscription-source-alias"
+              autocomplete="off"
               :placeholder="$t('subscriptionSources.namePlaceholder')"
               :disabled="busy"
               maxlength="64"
@@ -39,8 +42,9 @@
           <el-form-item :label="$t('subscriptionSources.url')">
             <el-input
               v-model="draft.url"
-              type="password"
-              show-password
+              name="subscription-source-url"
+              type="text"
+              inputmode="url"
               maxlength="2048"
               autocomplete="off"
               placeholder="https://"
